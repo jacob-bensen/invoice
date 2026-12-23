@@ -1,148 +1,95 @@
-<%- include('partials/head') %>
+<%- include('partials/head', { publicPage: true }) %>
 <%- include('partials/nav') %>
-
-<!-- Hero -->
-<section class="bg-linear-to-br from-brand-600 to-brand-800 text-white py-24 px-4">
-  <div class="max-w-4xl mx-auto text-center">
-    <div class="inline-block bg-white/20 text-white text-sm font-medium px-4 py-1.5 rounded-full mb-6">
-      Free to start — no credit card required
+<%
+  const features = [
+    ['send', 'Send it anywhere', 'Email it, text it, WhatsApp it, or let your client scan a code. Every invoice has its own private link.'],
+    ['eye', 'Know when it was opened', 'See when your client first viewed the invoice and how many times, so you know when to follow up.'],
+    ['card', 'Get paid your way', 'Card payments through Stripe on Pro. Venmo, Cash App, PayPal, Zelle or bank transfer on every plan.'],
+    ['bell', 'Chase late payers less', 'Pro emails a polite reminder when an invoice goes past due, so you do not have to write it.'],
+    ['chart', 'See where you stand', 'What is outstanding, what is overdue and what you collected each month, on one page.'],
+    ['download', 'Keep your records', 'Save any invoice as a PDF and export everything to a spreadsheet for your accountant.']
+  ];
+  const tick = include('partials/icon', { name: 'check', cls: 'mt-0.5 size-4' });
+%>
+<main id="main">
+<section class="border-b border-gray-200 bg-surface">
+  <div class="mx-auto grid max-w-6xl items-center gap-12 px-4 py-14 sm:px-6 lg:grid-cols-[1.05fr_1fr] lg:gap-16 lg:py-24">
+    <div>
+      <h1 class="text-[clamp(2.5rem,6vw,4.25rem)] leading-[1.02] font-semibold tracking-[-0.035em] text-balance text-gray-900">Send the invoice. Get paid.</h1>
+      <p class="mt-5 max-w-lg text-lg text-gray-600">Invoicing for freelancers and small businesses. Fill in three fields, send a link, and see when your client opens it.</p>
+      <div class="mt-8 flex flex-wrap gap-3">
+        <a href="/auth/register" class="btn btn-primary px-6 py-3 text-base">Create your first invoice</a>
+        <a href="#pricing" class="btn btn-secondary px-6 py-3 text-base">See pricing</a>
+      </div>
+      <p class="mt-4 text-sm text-gray-600">3 invoices free. No credit card required.</p>
     </div>
-    <h1 class="text-5xl font-extrabold mb-6 leading-tight">
-      Professional invoices.<br>In under a minute.
-    </h1>
-    <p class="text-xl text-brand-100 mb-10 max-w-2xl mx-auto">
-      Create, send, and track invoices effortlessly. Built for freelancers and small businesses who just want to get paid.
-    </p>
-    <div class="flex flex-col sm:flex-row gap-4 justify-center">
-      <a href="/auth/register" class="bg-surface text-brand-700 font-bold px-8 py-4 rounded-xl hover:bg-brand-50 transition text-lg shadow-lg">
-        Create your first invoice →
-      </a>
-      <a href="#pricing" class="border border-white/50 text-white font-semibold px-8 py-4 rounded-xl hover:bg-white/10 transition text-lg">
-        See pricing
-      </a>
-    </div>
-  </div>
-</section>
-
-<!-- Features -->
-<section class="py-20 px-4 bg-surface">
-  <div class="max-w-5xl mx-auto">
-    <h2 class="text-3xl font-bold text-center text-gray-900 mb-14">Everything you need to get paid</h2>
-    <div class="grid md:grid-cols-3 gap-8">
-      <div class="text-center p-6">
-        <div class="text-4xl mb-4">📄</div>
-        <h3 class="text-lg font-semibold mb-2">Professional invoices</h3>
-        <p class="text-gray-500">Clean, branded invoices your clients will trust. Add line items, taxes, notes, and due dates.</p>
+    <div class="relative mx-auto w-full max-w-md" aria-hidden="true">
+      <div class="rounded-xl border border-gray-200 bg-surface p-6 shadow-pop sm:p-7">
+        <div class="flex items-start justify-between">
+          <div><p class="text-lg font-semibold">Chen Studio</p><p class="text-sm text-gray-600">48 Mercer Street, New York</p></div>
+          <p class="num text-sm text-gray-600">INV-0042</p>
+        </div>
+        <div class="mt-6 flex justify-between text-sm"><p class="text-gray-600">Billed to<br><span class="font-medium text-gray-900">Harbor Coffee Co.</span></p><p class="text-right text-gray-600">Due<br><span class="font-medium text-gray-900">in 14 days</span></p></div>
+        <div class="num mt-6 divide-y divide-gray-200 border-y border-gray-200 text-sm">
+          <p class="flex justify-between py-3"><span>Brand identity</span><span>$2,400.00</span></p>
+          <p class="flex justify-between py-3"><span>Menu and signage design</span><span>$1,850.00</span></p>
+        </div>
+        <p class="mt-5 flex items-baseline justify-between"><span class="text-gray-600">Total</span><span class="num text-3xl font-semibold tracking-tight">$4,250.00</span></p>
+        <p class="mt-5 rounded-lg bg-brand-600 py-3 text-center text-sm font-semibold text-white">Pay $4,250.00</p>
       </div>
-      <div class="text-center p-6">
-        <div class="text-4xl mb-4">🖨️</div>
-        <h3 class="text-lg font-semibold mb-2">Instant PDF download</h3>
-        <p class="text-gray-500">One click to print or download your invoice as a PDF — ready to email or attach to any project.</p>
-      </div>
-      <div class="text-center p-6">
-        <div class="text-4xl mb-4">📊</div>
-        <h3 class="text-lg font-semibold mb-2">Track payments</h3>
-        <p class="text-gray-500">Mark invoices as sent or paid. Always know what's outstanding and what's been collected.</p>
-      </div>
-      <div class="text-center p-6">
-        <div class="text-4xl mb-4">⚡</div>
-        <h3 class="text-lg font-semibold mb-2">Takes 60 seconds</h3>
-        <p class="text-gray-500">No complex setup. Fill in the client details, add your services, download. Done.</p>
-      </div>
-      <div class="text-center p-6">
-        <div class="text-4xl mb-4">🔒</div>
-        <h3 class="text-lg font-semibold mb-2">Secure & private</h3>
-        <p class="text-gray-500">Your invoices are private to your account. Encrypted passwords. No data selling — ever.</p>
-      </div>
-      <div class="text-center p-6">
-        <div class="text-4xl mb-4">💼</div>
-        <h3 class="text-lg font-semibold mb-2">Your business branding</h3>
-        <p class="text-gray-500">Add your business name, address, and contact info. Every invoice represents your brand.</p>
-      </div>
+      <p class="absolute -bottom-5 left-4 flex items-center gap-2 rounded-lg border border-gray-200 bg-surface px-3.5 py-2.5 text-sm font-medium shadow-pop sm:-left-6"><%- include('partials/icon', { name: 'eye', cls: 'text-brand-700' }) %>Harbor Coffee opened it 2 min ago</p>
     </div>
   </div>
 </section>
 
-<!-- Pricing -->
-<section id="pricing" class="py-20 px-4 bg-gray-50">
-  <div class="max-w-4xl mx-auto">
-    <h2 class="text-3xl font-bold text-center text-gray-900 mb-4">Simple, honest pricing</h2>
-    <p class="text-center text-gray-500 mb-14">Start free. Upgrade when you're ready.</p>
-    <div class="grid md:grid-cols-2 gap-8 max-w-2xl mx-auto">
-      <!-- Free -->
-      <div class="bg-surface rounded-2xl border border-gray-200 p-8 shadow-sm">
-        <h3 class="text-xl font-bold mb-1">Free</h3>
-        <div class="text-4xl font-extrabold text-gray-900 mb-1">$0</div>
-        <p class="text-gray-500 text-sm mb-6">Forever free</p>
-        <ul class="space-y-3 mb-8 text-sm text-gray-600">
-          <li class="flex items-center gap-2"><span class="text-green-700">✓</span> Up to 3 invoices</li>
-          <li class="flex items-center gap-2"><span class="text-green-700">✓</span> PDF download</li>
-          <li class="flex items-center gap-2"><span class="text-green-700">✓</span> All invoice fields</li>
-          <li class="flex items-center gap-2"><span class="text-green-700">✓</span> Payment tracking</li>
-          <li class="flex items-center gap-2 text-gray-300"><span>×</span> Stripe payment links</li>
-          <li class="flex items-center gap-2 text-gray-300"><span>×</span> Email invoices to clients</li>
-          <li class="flex items-center gap-2 text-gray-300"><span>×</span> Auto reminder emails</li>
+<section class="mx-auto max-w-6xl px-4 py-16 sm:px-6 lg:py-24">
+  <h2 class="max-w-xl text-3xl font-semibold tracking-tight text-gray-900 sm:text-4xl">Everything between doing the work and having the money</h2>
+  <div class="mt-10 grid gap-x-10 gap-y-9 sm:grid-cols-2 lg:grid-cols-3">
+    <% features.forEach(([icon, title, body]) => { %>
+      <div class="border-t border-gray-300 pt-5">
+        <h3 class="flex items-center gap-2.5 font-semibold text-gray-900"><%- include('partials/icon', { name: icon, cls: 'text-brand-700' }) %><%= title %></h3>
+        <p class="mt-2 text-[15px] leading-relaxed text-gray-600"><%= body %></p>
+      </div>
+    <% }) %>
+  </div>
+</section>
+
+<section id="pricing" class="scroll-mt-8 border-y border-gray-200 bg-surface">
+  <div class="mx-auto max-w-6xl px-4 py-16 sm:px-6 lg:py-24">
+    <h2 class="text-3xl font-semibold tracking-tight text-gray-900 sm:text-4xl">Start free. Upgrade when it pays for itself.</h2>
+    <div class="mt-10 grid gap-6 md:grid-cols-2">
+      <div class="flex flex-col rounded-xl border border-gray-200 p-7">
+        <h3 class="text-lg font-semibold">Free</h3>
+        <p class="mt-2 text-4xl font-semibold tracking-tight">$0</p>
+        <p class="mt-1 text-sm text-gray-600">No time limit</p>
+        <ul class="mt-6 mb-8 space-y-3 text-[15px] text-gray-700">
+          <% ['Up to 3 invoices', 'Private link, PDF and QR code for each one', 'See when clients open them', 'Your Venmo, PayPal, Zelle or bank details on the invoice'].forEach((t) => { %><li class="flex gap-2.5"><%- tick %><%= t %></li><% }) %>
         </ul>
-        <a href="/auth/register" class="block text-center border border-brand-600 text-brand-700 font-semibold py-3 rounded-xl hover:bg-brand-50 transition">
-          Get started free
-        </a>
+        <a href="/auth/register" class="btn btn-secondary mt-auto py-3">Get started free</a>
       </div>
-      <!-- Pro -->
-      <div class="bg-brand-600 rounded-2xl p-8 shadow-lg text-white relative overflow-hidden">
-        <div class="absolute top-4 right-4 bg-white/20 text-xs font-bold px-2 py-1 rounded-full">MOST POPULAR</div>
-        <h3 class="text-xl font-bold mb-1">Pro</h3>
-        <div class="text-4xl font-extrabold mb-1">$12<span class="text-xl font-normal text-brand-200">/mo</span></div>
-        <p class="text-brand-200 text-sm mb-1">Or $99/year — <span class="font-semibold text-green-200">save $45/year</span></p>
-        <p class="text-brand-200 text-sm mb-6">Cancel anytime</p>
-        <ul class="space-y-3 mb-8 text-sm text-brand-100">
-          <li class="flex items-center gap-2"><span class="text-white">✓</span> <strong class="text-white">Unlimited</strong> invoices</li>
-          <li class="flex items-center gap-2"><span class="text-white">✓</span> Stripe payment links — clients pay in one click</li>
-          <li class="flex items-center gap-2"><span class="text-white">✓</span> Email invoices directly to clients</li>
-          <li class="flex items-center gap-2"><span class="text-white">✓</span> Automated payment reminders</li>
-          <li class="flex items-center gap-2"><span class="text-white">✓</span> Business branding</li>
-          <li class="flex items-center gap-2"><span class="text-white">✓</span> Priority support</li>
+      <div class="flex flex-col rounded-xl border-2 border-brand-600 p-7">
+        <h3 class="text-lg font-semibold">Pro</h3>
+        <p class="mt-2 text-4xl font-semibold tracking-tight">$12<span class="text-lg font-normal tracking-normal text-gray-600"> a month</span></p>
+        <p class="mt-1 text-sm text-gray-600">Or $99 a year, which saves $45</p>
+        <ul class="mt-6 mb-8 space-y-3 text-[15px] text-gray-700">
+          <% ['Unlimited invoices', 'A Pay button on every invoice, through Stripe', 'Email invoices to clients in one click', 'Automatic reminders for late invoices', 'Notify Slack, Zapier or your own app when you get paid'].forEach((t) => { %><li class="flex gap-2.5"><%- tick %><%= t %></li><% }) %>
         </ul>
-        <a href="/auth/register" class="block text-center bg-surface text-brand-700 font-bold py-3 rounded-xl hover:bg-brand-50 transition">
-          Start 7-day free trial &rarr;
-        </a>
-        <p class="text-center text-xs text-brand-200 mt-3">No credit card required</p>
+        <a href="/auth/register" class="btn btn-primary mt-auto py-3">Start 7-day free trial</a>
+        <p class="mt-3 text-center text-sm text-gray-600">No credit card required. Cancel anytime.</p>
       </div>
     </div>
   </div>
 </section>
 
-<div class="bg-gray-50 pb-20 px-4">
-  <%- include('partials/competitor-strip') %>
-</div>
+<div class="mx-auto max-w-6xl px-4 py-16 sm:px-6 lg:py-24"><%- include('partials/competitor-strip') %></div>
 
-<!-- CTA -->
-<section class="py-20 px-4 bg-brand-600 text-white text-center">
-  <h2 class="text-3xl font-bold mb-4">Ready to get paid faster?</h2>
-  <p class="text-brand-200 mb-8 text-lg">Sign up free in under a minute. No credit card needed to start.</p>
-  <a href="/auth/register" class="bg-surface text-brand-700 font-bold px-10 py-4 rounded-xl hover:bg-brand-50 transition text-lg inline-block shadow-lg">
-    Create free account →
-  </a>
-  <p class="text-brand-200 text-sm mt-4">Pro plan: 7-day free trial · cancel anytime · no credit card required</p>
+<section class="bg-brand-600 text-white">
+  <div class="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-8 px-4 py-14 sm:px-6 lg:py-20">
+    <h2 class="text-3xl font-semibold tracking-tight sm:text-4xl">Your next invoice can go out today.</h2>
+    <a href="/auth/register" class="btn bg-white px-6 py-3 text-base text-brand-700 hover:bg-white/90">Create free account</a>
+  </div>
 </section>
-
-<footer class="bg-gray-900 text-gray-400 text-center py-10 text-sm">
-  <nav aria-label="Footer" class="mb-3">
-    <a href="/" class="hover:text-white px-3">Home</a>
-    <span class="text-gray-700">·</span>
-    <a href="#pricing" class="hover:text-white px-3">Pricing</a>
-    <span class="text-gray-700">·</span>
-    <a href="/auth/login" class="hover:text-white px-3">Log in</a>
-    <span class="text-gray-700">·</span>
-    <a href="/auth/register" class="hover:text-white px-3">Sign up free</a>
-  </nav>
-  <nav aria-label="Legal" class="mb-3 text-xs">
-    <a href="/terms" class="hover:text-white px-2">Terms</a>
-    <span class="text-gray-700">·</span>
-    <a href="/privacy" class="hover:text-white px-2">Privacy</a>
-    <span class="text-gray-700">·</span>
-    <a href="/refund" class="hover:text-white px-2">Refunds</a>
-  </nav>
-  <p class="text-gray-500">&copy; <%= new Date().getFullYear() %> DecentInvoice. Built for freelancers.</p>
-</footer>
+</main>
+<%- include('partials/footer') %>
 </body>
 </html>

@@ -145,7 +145,7 @@
       <div data-testid="invoice-new-business-name-block"
         class="mb-6 rounded-lg border border-blue-200 bg-blue-50 p-4">
         <label class="block text-sm font-semibold text-blue-900 mb-1" for="new-business-name">
-          💼 Your business name <span class="text-blue-700 font-normal text-xs">(appears as the sender on every invoice)</span>
+          Your business name <span class="text-blue-700 font-normal text-xs">(appears as the sender on every invoice)</span>
         </label>
         <p class="text-xs text-blue-800 mb-2">
           Without this your invoice will just say &ldquo;Your Business&rdquo; at the top &mdash; clients are less likely to pay something that doesn&rsquo;t look branded.
@@ -165,7 +165,7 @@
 
       <!-- Invoice Details -->
       <div class="bg-surface rounded-2xl border border-gray-200 p-6">
-        <h2 class="font-semibold text-gray-700 mb-4 text-sm uppercase tracking-wide">Invoice Details</h2>
+        <h2 class="mb-4 font-semibold text-gray-900">Invoice Details</h2>
         <div class="space-y-4">
           <div>
             <label class="block text-sm font-medium text-gray-700 mb-1">Invoice Number</label>
@@ -213,7 +213,7 @@
 
       <!-- Client Info -->
       <div class="bg-surface rounded-2xl border border-gray-200 p-6">
-        <h2 class="font-semibold text-gray-700 mb-4 text-sm uppercase tracking-wide">Bill To</h2>
+        <h2 class="mb-4 font-semibold text-gray-900">Bill To</h2>
         <div class="space-y-4">
           <% if (recentClientsList.length > 0) { %>
           <div data-recent-clients>
@@ -261,7 +261,7 @@
 
     <!-- Line Items -->
     <div class="bg-surface rounded-2xl border border-gray-200 p-6 mt-6">
-      <h2 class="font-semibold text-gray-700 mb-4 text-sm uppercase tracking-wide">Line Items</h2>
+      <h2 class="mb-4 font-semibold text-gray-900">Line Items</h2>
 
       <% if (!invoice && recentItemsListNew.length > 0) { %>
         <div data-recent-items data-testid="invoice-new-recent-items" class="mb-4">
@@ -281,7 +281,7 @@
         <div data-service-presets data-testid="invoice-new-service-presets"
           class="mb-4 rounded-lg border border-amber-200 bg-amber-50 p-3">
           <label for="new-service-preset-picker" class="block text-sm font-medium text-amber-900 mb-1">
-            ✨ Suggested services <span class="text-amber-700 font-normal text-xs">(don&rsquo;t know what to charge? Start here)</span>
+            Suggested services <span class="text-amber-700 font-normal text-xs">(don&rsquo;t know what to charge? Start here)</span>
           </label>
           <select id="new-service-preset-picker"
             data-testid="invoice-new-service-presets-select"
@@ -297,32 +297,34 @@
       <% } %>
 
       <!-- Header row -->
-      <div class="grid grid-cols-12 gap-3 mb-2 text-xs font-semibold text-gray-500 uppercase tracking-wide">
-        <div class="col-span-6">Description</div>
-        <div class="col-span-2 text-center">Qty</div>
-        <div class="col-span-2 text-right">Unit Price</div>
-        <div class="col-span-2 text-right">Amount</div>
+      <div class="mb-2 hidden gap-3 text-sm font-semibold text-gray-900 sm:grid grid-cols-[4.5rem_minmax(0,1fr)_minmax(5rem,auto)_1.5rem] sm:grid-cols-[minmax(0,1fr)_5rem_7.5rem_6.5rem_1.5rem]" aria-hidden="true">
+        <div>Description</div>
+        <div class="text-center">Qty</div>
+        <div class="text-right">Unit price</div>
+        <div class="text-right">Amount</div>
       </div>
 
       <template x-for="(item, i) in items" :key="i">
-        <div class="grid grid-cols-12 gap-3 mb-2 items-center">
-          <div class="col-span-6">
-            <input type="text" x-model="item.description" placeholder="Service or product"
+        <div class="mb-4 grid items-end gap-2 sm:mb-2 sm:items-center sm:gap-3 grid-cols-[4.5rem_minmax(0,1fr)_minmax(5rem,auto)_1.5rem] sm:grid-cols-[minmax(0,1fr)_5rem_7.5rem_6.5rem_1.5rem]">
+          <div class="col-span-4 sm:col-span-1">
+            <input type="text" x-model="item.description" aria-label="Description" placeholder="Service or product"
               class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-hidden focus:ring-2 focus:ring-brand-500" required>
           </div>
-          <div class="col-span-2">
-            <input type="number" x-model.number="item.quantity" min="0" step="any"
+          <div>
+            <span class="text-xs text-gray-600 sm:hidden" aria-hidden="true">Qty</span>
+            <input type="number" inputmode="decimal" aria-label="Quantity" x-model.number="item.quantity" min="0" step="any"
               @input="recalculate()"
               class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm text-center focus:outline-hidden focus:ring-2 focus:ring-brand-500">
           </div>
-          <div class="col-span-2">
-            <input type="number" x-model.number="item.unit_price" min="0" step="0.01" placeholder="0.00"
+          <div>
+            <span class="text-xs text-gray-600 sm:hidden" aria-hidden="true">Unit price</span>
+            <input type="number" inputmode="decimal" aria-label="Unit price" x-model.number="item.unit_price" min="0" step="0.01" placeholder="0.00"
               @input="recalculate()"
               class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm text-right focus:outline-hidden focus:ring-2 focus:ring-brand-500">
           </div>
-          <div class="col-span-1 text-right text-sm font-medium text-gray-700" x-text="currencySymbol + (item.quantity * item.unit_price).toFixed(2)"></div>
-          <div class="col-span-1 text-right">
-            <button type="button" @click="removeItem(i)" class="text-red-400 hover:text-red-700 text-lg leading-none" x-show="items.length > 1">×</button>
+          <div class="num py-2.5 text-right text-sm sm:py-0 font-medium text-gray-700" x-text="currencySymbol + (item.quantity * item.unit_price).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })"></div>
+          <div class="py-2 text-right sm:py-0">
+            <button type="button" @click="removeItem(i)" aria-label="Remove line item" class="text-red-700 hover:text-red-700 text-lg leading-none" x-show="items.length > 1">×</button>
           </div>
         </div>
       </template>
@@ -337,7 +339,7 @@
         <div class="flex flex-col items-end gap-2 text-sm">
           <div class="flex justify-between w-64">
             <span class="text-gray-500">Subtotal</span>
-            <span class="font-medium" x-text="currencySymbol + subtotal.toFixed(2)"></span>
+            <span class="font-medium" x-text="currencySymbol + subtotal.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })"></span>
           </div>
           <%
             // Per-user default tax rate. Bounded 0-100 (two decimals) at the
@@ -359,7 +361,7 @@
                 class="w-14 border border-gray-300 rounded px-2 py-1 text-xs text-center focus:outline-hidden focus:ring-2 focus:ring-brand-500">
               <span class="text-gray-400 text-xs">%</span>
             </div>
-            <span class="font-medium" x-text="currencySymbol + taxAmount.toFixed(2)"></span>
+            <span class="font-medium" x-text="currencySymbol + taxAmount.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })"></span>
           </div>
           <% if (!invoice && _taxDefault > 0) { %>
             <p class="text-[11px] text-gray-400 w-64 text-right -mt-1" data-testid="invoice-form-tax-default-hint">
@@ -368,7 +370,7 @@
           <% } %>
           <div class="flex justify-between w-64 border-t border-gray-200 pt-2">
             <span class="font-semibold text-gray-700">Total</span>
-            <span class="font-bold text-lg text-gray-900" x-text="currencySymbol + total.toFixed(2)"></span>
+            <span class="font-bold text-lg text-gray-900" x-text="currencySymbol + total.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })"></span>
           </div>
         </div>
       </div>
@@ -383,7 +385,7 @@
 
     <!-- Notes -->
     <div class="bg-surface rounded-2xl border border-gray-200 p-6 mt-6">
-      <h2 class="font-semibold text-gray-700 mb-4 text-sm uppercase tracking-wide">Notes</h2>
+      <h2 class="mb-4 font-semibold text-gray-900">Notes</h2>
       <textarea name="notes" rows="3" data-testid="invoice-form-notes" placeholder="Payment terms, bank details, thank you note..."
         class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-hidden focus:ring-2 focus:ring-brand-500"><%= invoice ? (invoice.notes || '') : ((locals.user && user.default_invoice_notes) ? user.default_invoice_notes : '') %></textarea>
     </div>
@@ -392,7 +394,7 @@
       <div data-testid="invoice-new-payment-instructions-block"
         class="mt-6 rounded-lg border border-amber-200 bg-amber-50 p-4">
         <label class="block text-sm font-semibold text-amber-900 mb-1" for="new-payment-instructions">
-          💰 How will your client pay you? <span class="text-amber-700 font-normal text-xs">(optional, shows on the share link)</span>
+          How will your client pay you? <span class="text-amber-700 font-normal text-xs">(optional, shows on the share link)</span>
         </label>
         <p class="text-xs text-amber-800 mb-2">
           On the free plan your share link has no Pay button — give your client a way to send the money. Venmo, Zelle, bank, cheque, anything.
@@ -429,7 +431,7 @@
               : 'bg-brand-600 text-white hover:bg-brand-600/90'"
             class="font-semibold px-6 py-3 rounded-xl transition">
             <span x-show="!clientEmail || !clientEmail.trim()">Add client email to send &darr;</span>
-            <span x-show="clientEmail && clientEmail.trim()" x-cloak>📧 Create &amp; email to client &rarr;</span>
+            <span x-show="clientEmail && clientEmail.trim()" x-cloak>Create &amp; email to client &rarr;</span>
           </button>
         <% } else if (canShareFromFormNew) { %>
           <button type="submit"
@@ -444,22 +446,22 @@
             data-action="create_and_mailto"
             x-show="clientEmail && clientEmail.trim()"
             x-cloak
-            class="bg-brand-600 text-white font-semibold px-6 py-3 rounded-xl hover:bg-brand-600/90 transition">
-            &#128231; Create &amp; open Email &rarr;
+            class="btn btn-primary">
+            <%- include('partials/icon', { name: 'send' }) %> Create &amp; open Email &rarr;
           </button>
           <button type="submit"
             name="action" value="create_and_sms"
             data-testid="invoice-new-submit-sms"
             data-action="create_and_sms"
-            class="bg-brand-600 text-white font-semibold px-6 py-3 rounded-xl hover:bg-brand-600/90 transition">
-            &#128172; Create &amp; open SMS &rarr;
+            class="btn btn-primary">
+            <%- include('partials/icon', { name: 'phone' }) %> Create &amp; open SMS &rarr;
           </button>
           <button type="submit"
             name="action" value="create_and_whatsapp"
             data-testid="invoice-new-submit-whatsapp"
             data-action="create_and_whatsapp"
-            class="bg-brand-600 text-white font-semibold px-6 py-3 rounded-xl hover:bg-brand-600/90 transition">
-            &#128241; Create &amp; open WhatsApp &rarr;
+            class="btn btn-primary">
+            <%- include('partials/icon', { name: 'message' }) %> Create &amp; open WhatsApp &rarr;
           </button>
         <% } else if (canEmailFromFormEdit) { %>
           <button type="submit"
@@ -478,7 +480,7 @@
               : 'bg-brand-600 text-white hover:bg-brand-600/90'"
             class="font-semibold px-6 py-3 rounded-xl transition">
             <span x-show="!clientEmail || !clientEmail.trim()">Add client email to send &darr;</span>
-            <span x-show="clientEmail && clientEmail.trim()" x-cloak>📧 Update &amp; email to client &rarr;</span>
+            <span x-show="clientEmail && clientEmail.trim()" x-cloak>Update &amp; email to client &rarr;</span>
           </button>
         <% } else if (canShareFromFormEdit) { %>
           <button type="submit"
@@ -493,27 +495,27 @@
             data-action="update_and_mailto"
             x-show="clientEmail && clientEmail.trim()"
             x-cloak
-            class="bg-brand-600 text-white font-semibold px-6 py-3 rounded-xl hover:bg-brand-600/90 transition">
-            &#128231; Update &amp; open Email &rarr;
+            class="btn btn-primary">
+            <%- include('partials/icon', { name: 'send' }) %> Update &amp; open Email &rarr;
           </button>
           <button type="submit"
             name="action" value="update_and_sms"
             data-testid="invoice-edit-submit-sms"
             data-action="update_and_sms"
-            class="bg-brand-600 text-white font-semibold px-6 py-3 rounded-xl hover:bg-brand-600/90 transition">
-            &#128172; Update &amp; open SMS &rarr;
+            class="btn btn-primary">
+            <%- include('partials/icon', { name: 'message' }) %> Update &amp; open SMS &rarr;
           </button>
           <button type="submit"
             name="action" value="update_and_whatsapp"
             data-testid="invoice-edit-submit-whatsapp"
             data-action="update_and_whatsapp"
-            class="bg-brand-600 text-white font-semibold px-6 py-3 rounded-xl hover:bg-brand-600/90 transition">
-            &#128241; Update &amp; open WhatsApp &rarr;
+            class="btn btn-primary">
+            <%- include('partials/icon', { name: 'phone' }) %> Update &amp; open WhatsApp &rarr;
           </button>
         <% } else { %>
           <button type="submit"
             data-testid="invoice-new-submit"
-            class="bg-brand-600 text-white font-semibold px-8 py-3 rounded-xl hover:bg-brand-600/90 transition">
+            class="btn btn-primary">
             <% if (invoice) { %>Save changes<% } else { %>Create invoice &rarr;<% } %>
           </button>
         <% } %>

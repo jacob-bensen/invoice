@@ -58,7 +58,7 @@ function testFollowUpHappyPath() {
     'body avoids the first-send "here\'s invoice X" framing');
   assert.ok(out.body.includes('invoice INV-2026-0042'),
     'body names the invoice');
-  assert.ok(out.body.includes('$1500.00'), 'body shows the formatted total');
+  assert.ok(out.body.includes('$1,500.00'), 'body shows the formatted total');
   assert.ok(out.body.endsWith('https://decentinvoice.com/i/cafef00ddeadbeef'),
     'URL is last so a truncated SMS preview keeps the click target');
   assert.strictEqual(out.overdue, false,

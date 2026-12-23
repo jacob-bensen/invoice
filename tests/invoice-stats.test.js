@@ -57,7 +57,7 @@ test('clients are grouped by email, then name, ignoring case', () => {
     inv({ id: 2, client_name: 'Acme', client_email: 'pay@acme.test', status: 'paid', total: '40' }),
     inv({ id: 1, client_name: 'Bolt', status: 'draft' }),
     inv({ id: 0, client_name: 'Sample', is_seed: true })
-  ], now);
+  ], { now });
   assert.equal(clients.length, 2);
   assert.deepEqual(
     [clients[0].name, clients[0].invoiceCount, clients[0].invoiced, clients[0].outstanding, clients[0].overdue],

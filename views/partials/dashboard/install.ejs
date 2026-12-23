@@ -21,7 +21,7 @@
     role="region"
     aria-label="Add DecentInvoice to your home screen"
   >
-    <div class="text-brand-700 text-xl leading-none mt-0.5" aria-hidden="true">📲</div>
+    <%- include('../icon', { name: 'phone' }) %>
     <div class="flex-1 text-sm">
       <p class="font-semibold text-brand-800">Add DecentInvoice to your home screen</p>
       <p class="text-brand-700 mt-0.5">
@@ -64,7 +64,7 @@
     role="region"
     aria-label="Install DecentInvoice as an app"
   >
-    <div class="text-brand-700 text-xl leading-none mt-0.5" aria-hidden="true">📲</div>
+    <%- include('../icon', { name: 'phone' }) %>
     <div class="flex-1 text-sm">
       <p class="font-semibold text-brand-800">Install DecentInvoice as an app</p>
       <p x-show="mode === 'native'" class="text-brand-700 mt-0.5">

@@ -123,7 +123,7 @@ run('formatMoney: known currency symbols render correctly', () => {
   assert.strictEqual(formatMoney(1, 'cad'), 'CA$1.00');
   assert.strictEqual(formatMoney(1, 'aud'), 'A$1.00');
   assert.strictEqual(formatMoney(1, 'chf'), 'CHF 1.00');
-  assert.strictEqual(formatMoney(1, 'jpy'), '¥1.00');
+  assert.strictEqual(formatMoney(1, 'jpy'), '¥1');
   assert.strictEqual(formatMoney(1, 'nzd'), 'NZ$1.00');
 });
 
@@ -136,10 +136,8 @@ run('formatMoney: negative amounts keep the sign in front of digits', () => {
   assert.strictEqual(formatMoney(-3.5), '$-3.50');
 });
 
-run('formatMoney: large amounts render without thousand separators (intentional)', () => {
-  // Email clients render reliably on plain digit groups; locale-grouped
-  // strings can break alignment in monospace receipts.
-  assert.strictEqual(formatMoney(1234567.89), '$1234567.89');
+run('formatMoney: large amounts are grouped, so they can be read at a glance', () => {
+  assert.strictEqual(formatMoney(1234567.89), '$1,234,567.89');
 });
 
 run('formatMoney: prototype-pollution guard — __proto__ is not a currency', () => {

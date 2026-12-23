@@ -42,7 +42,7 @@ async function testBuildSubject() {
   });
   assert.ok(subject.includes('INV-2026-0042'),
     'subject must include the invoice number');
-  assert.ok(subject.includes('$1250.00'),
+  assert.ok(subject.includes('$1,250.00'),
     'subject must include the formatted total with currency symbol');
   assert.ok(/just paid/i.test(subject),
     'subject must communicate the "just paid" event for emotional impact');

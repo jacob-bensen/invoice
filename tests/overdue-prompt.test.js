@@ -563,7 +563,7 @@ test('view: banner shows client name, invoice number, total, daysPastDue', () =>
   });
   assert.match(html, /Acme Co\./, 'client name visible');
   assert.match(html, /INV-2026-0099/, 'invoice number visible');
-  assert.match(html, /\$<span[^>]*>2500\.00<\/span>/, 'total formatted to 2 decimals');
+  assert.match(html, /\$<span[^>]*>2,500\.00<\/span>/, 'total formatted to 2 decimals');
   assert.match(html, /<span[^>]*data-testid="overdue-days-past-due"[^>]*>5<\/span>\s*days?\s*past\s*due/, 'daysPastDue surface visible');
 });
 

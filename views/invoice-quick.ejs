@@ -119,9 +119,9 @@
     >
       <p class="text-lg font-semibold text-brand-900">
         <% if (firstName) { %>
-          👋 Welcome aboard, <strong data-testid="invoice-quick-welcome-firstname"><%= firstName %></strong> &mdash; let&rsquo;s send your first invoice.
+          Welcome aboard, <strong data-testid="invoice-quick-welcome-firstname"><%= firstName %></strong> &mdash; let&rsquo;s send your first invoice.
         <% } else { %>
-          👋 Welcome aboard &mdash; let&rsquo;s send your first invoice.
+          Welcome aboard &mdash; let&rsquo;s send your first invoice.
         <% } %>
       </p>
       <p class="text-sm text-brand-800 mt-1">
@@ -148,7 +148,7 @@
 
   <% if (locals.pendingRestored && pendingRestored && !locals.flash) { %>
     <div class="mb-6 p-3 rounded-lg text-sm bg-amber-50 text-amber-800 border border-amber-200" data-testid="invoice-quick-restored">
-      &#128203; Picked up where you left off. Edit anything below, then create the invoice.
+      Picked up where you left off. Edit anything below, then create the invoice.
     </div>
   <% } %>
 
@@ -168,7 +168,7 @@
       <div data-testid="invoice-quick-business-name-block"
         class="rounded-lg border border-blue-200 bg-blue-50 p-4">
         <label class="block text-sm font-semibold text-blue-900 mb-1" for="quick-business-name">
-          💼 Your business name <span class="text-blue-700 font-normal text-xs">(appears as the sender on every invoice)</span>
+          Your business name <span class="text-blue-700 font-normal text-xs">(appears as the sender on every invoice)</span>
         </label>
         <p class="text-xs text-blue-800 mb-2">
           Without this your invoice will just say &ldquo;Your Business&rdquo; at the top &mdash; clients are less likely to pay something that doesn&rsquo;t look branded.
@@ -264,7 +264,7 @@
       <div data-service-presets data-testid="invoice-quick-service-presets"
         class="rounded-lg border border-amber-200 bg-amber-50 p-3">
         <label class="block text-sm font-medium text-amber-900 mb-1" for="quick-service-preset-picker">
-          ✨ Suggested services <span class="text-amber-700 font-normal text-xs">(don&rsquo;t know what to charge? Start here)</span>
+          Suggested services <span class="text-amber-700 font-normal text-xs">(don&rsquo;t know what to charge? Start here)</span>
         </label>
         <select id="quick-service-preset-picker"
           data-testid="invoice-quick-service-presets-select"
@@ -311,7 +311,7 @@
       <div data-testid="invoice-quick-payment-instructions-block"
         class="rounded-lg border border-amber-200 bg-amber-50 p-4">
         <label class="block text-sm font-semibold text-amber-900 mb-1" for="quick-payment-instructions">
-          💰 How will your client pay you? <span class="text-amber-700 font-normal text-xs">(optional, shows on the share link)</span>
+          How will your client pay you? <span class="text-amber-700 font-normal text-xs">(optional, shows on the share link)</span>
         </label>
         <p class="text-xs text-amber-800 mb-2">
           On the free plan your share link has no Pay button — give your client a way to send the money. Venmo, Zelle, bank, cheque, anything.
@@ -347,7 +347,7 @@
               : 'bg-brand-600 text-white hover:bg-brand-600/90'"
             class="font-semibold px-6 py-3 rounded-xl transition">
             <span x-show="!fields.client_email || !fields.client_email.trim()">Add client email to send &darr;</span>
-            <span x-show="fields.client_email && fields.client_email.trim()" x-cloak>📧 Create &amp; email to client &rarr;</span>
+            <span x-show="fields.client_email && fields.client_email.trim()" x-cloak>Create &amp; email to client &rarr;</span>
           </button>
         <% } else { %>
           <button type="submit"
@@ -362,22 +362,22 @@
             data-action="create_and_mailto"
             x-show="fields.client_email && fields.client_email.trim()"
             x-cloak
-            class="bg-brand-600 text-white font-semibold px-6 py-3 rounded-xl hover:bg-brand-600/90 transition">
-            &#128231; Create &amp; open Email &rarr;
+            class="btn btn-primary">
+            <%- include('partials/icon', { name: 'send' }) %> Create &amp; open Email &rarr;
           </button>
           <button type="submit"
             name="action" value="create_and_sms"
             data-testid="invoice-quick-submit-sms"
             data-action="create_and_sms"
-            class="bg-brand-600 text-white font-semibold px-6 py-3 rounded-xl hover:bg-brand-600/90 transition">
-            &#128172; Create &amp; open SMS &rarr;
+            class="btn btn-primary">
+            <%- include('partials/icon', { name: 'phone' }) %> Create &amp; open SMS &rarr;
           </button>
           <button type="submit"
             name="action" value="create_and_whatsapp"
             data-testid="invoice-quick-submit"
             data-action="create_and_whatsapp"
-            class="bg-brand-600 text-white font-semibold px-6 py-3 rounded-xl hover:bg-brand-600/90 transition">
-            &#128241; Create &amp; open WhatsApp &rarr;
+            class="btn btn-primary">
+            <%- include('partials/icon', { name: 'message' }) %> Create &amp; open WhatsApp &rarr;
           </button>
         <% } %>
       </div>

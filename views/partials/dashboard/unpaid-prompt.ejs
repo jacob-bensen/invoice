@@ -33,7 +33,7 @@
     </p>
     <p class="attn-detail">
       <a href="/invoices/<%= p.id %>" class="attn-link" data-testid="<%= t(k.link) %>"><span data-testid="<%= t('invoice-number') %>"><%= p.invoiceNumber %></span></a>
-      (<%= sym %><span data-testid="<%= t('total') %>"><%= p.total.toFixed(2) %></span>)
+      (<%= sym %><span data-testid="<%= t('total') %>"><%= p.total.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) %></span>)
       <% if (prefix === 'recent-view') { %>
         was opened <span data-testid="recent-view-minutes-ago"><%= p.minutesAgo <= 1 ? 'just now' : p.minutesAgo + 'm ago' %></span><% if (p.viewCount > 1) { %>, opened <span data-testid="recent-view-view-count"><%= p.viewCount %></span> times total<% } %>
       <% } else if (prefix === 'client-viewed-followup') { %>

@@ -16,6 +16,7 @@ const {
   safeNextPath
 } = require('../lib/magic-login');
 const { stampLastLogin } = require('../lib/last-login');
+const { signIn } = require('../lib/sign-in');
 const { currencyFromAcceptLanguage } = require('../lib/locale-currency');
 
 const router = express.Router();
@@ -72,12 +73,7 @@ router.post('/register', redirectIfAuth, authLimiter, [
 
     await applyPostSignupSideEffects(req, user);
 
-    req.session.user = {
-      id: user.id, email: user.email, name: user.name,
-      plan: user.plan, invoice_count: user.invoice_count,
-      subscription_status: user.subscription_status || null,
-      trial_ends_at: user.trial_ends_at || null
-    };
+    await signIn(req, user);
 
     // Welcome email (fire-and-forget). Drives the signup → first-real-invoice
     // activation step that gates every downstream trial-conversion surface.
@@ -249,12 +245,7 @@ router.post('/login', redirectIfAuth, authLimiter, [
       });
     }
 
-    req.session.user = {
-      id: user.id, email: user.email, name: user.name,
-      plan: user.plan, invoice_count: user.invoice_count,
-      subscription_status: user.subscription_status || null,
-      trial_ends_at: user.trial_ends_at || null
-    };
+    await signIn(req, user);
     // Fire-and-forget last-login stamp for the activation funnel's
     // `returned` stage. Never blocks the redirect.
     stampLastLogin(db, user.id).catch((e) => console.error('stampLastLogin (login) error:', e && e.message));
@@ -386,12 +377,7 @@ router.post('/reset/:token', redirectIfAuth, authLimiter, [
     // Auto-login on the same hop so the user lands directly in their
     // seeded dashboard — the activation funnel's whole point is to get
     // them back in front of the app without a re-login speed bump.
-    req.session.user = {
-      id: user.id, email: user.email, name: user.name,
-      plan: user.plan, invoice_count: user.invoice_count,
-      subscription_status: user.subscription_status || null,
-      trial_ends_at: user.trial_ends_at || null
-    };
+    await signIn(req, user);
     stampLastLogin(db, user.id).catch((e) => console.error('stampLastLogin (reset) error:', e && e.message));
     req.session.flash = { type: 'success', message: 'Your password has been reset.' };
     return res.redirect('/dashboard');
@@ -492,12 +478,7 @@ router.get('/magic/:token', authLimiter, async (req, res) => {
       noindex: true
     });
   }
-  req.session.user = {
-    id: user.id, email: user.email, name: user.name,
-    plan: user.plan, invoice_count: user.invoice_count,
-    subscription_status: user.subscription_status || null,
-    trial_ends_at: user.trial_ends_at || null
-  };
+  await signIn(req, user);
   stampLastLogin(db, user.id).catch((e) => console.error('stampLastLogin (magic) error:', e && e.message));
   req.session.flash = { type: 'success', message: "You're signed in." };
   return res.redirect(next || '/dashboard');

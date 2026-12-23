@@ -53,10 +53,10 @@ function testPricingFreeTierShowsStripePaymentLinksAsLockedFeature() {
     'free-tier × list must include "Stripe payment links" — the primary product wedge');
   assert.ok(/Auto reminder emails/.test(freeHtml),
     'free-tier × list must include "Auto reminder emails" — the secondary product wedge');
-  // Both must be in the × column (gray-300 styling), not the ✓ column.
-  assert.ok(/text-gray-300["'][^>]*><span>×<\/span>\s*Stripe payment links/.test(freeHtml),
+  // Both must be in the × column (gray-500 styling), not the ✓ column.
+  assert.ok(/text-gray-500["'][^>]*><span>×<\/span>\s*Stripe payment links/.test(freeHtml),
     '"Stripe payment links" must render under the × (locked) column on free tier');
-  assert.ok(/text-gray-300["'][^>]*><span>×<\/span>\s*Auto reminder emails/.test(freeHtml),
+  assert.ok(/text-gray-500["'][^>]*><span>×<\/span>\s*Auto reminder emails/.test(freeHtml),
     '"Auto reminder emails" must render under the × (locked) column on free tier');
 }
 

@@ -209,7 +209,7 @@ async function testHappyPathSendsAndStamps() {
   assert.strictEqual(sends[0].replyTo, 'billing@me.com',
     'reply-to falls back to business_email when reply_to_email is null');
   assert.match(sends[0].html, /My Studio/);
-  assert.match(sends[0].text, /\$1234\.50/);
+  assert.match(sends[0].text, /\$1,234\.50/);
 }
 
 async function testSkipsFreePlan() {

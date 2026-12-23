@@ -108,7 +108,7 @@ router.get('/', requireAuth, async (req, res) => {
     // hero still renders correctly).
     const currency = (user && user.default_currency) ? user.default_currency : 'USD';
     const currencySymbol = getCurrencySymbol(currency);
-    res.render('dashboard', { title: 'Invoices', invoices: invoices.map((i) => ({ ...i, display_status: displayStatus(i) })), revenueChart: monthlyRevenue(invoices), user, flash, days_left_in_trial, onboarding, invoiceLimitProgress, recentRevenue: recentRevenueCard, annualUpgradePrompt, socialProof, celebration, staleDraftPrompt, paymentClaimPrompt, recentViewPrompt, clientViewedFollowupPrompt, sentNotViewedPrompt, overduePrompt, firstRealInvoicePrompt, freshDraftPrompt, repeatClientPrompt, paymentInstructionsPrompt, recentClientsQuickPicker, pendingQuickInvoice, tableFollowUpIntents, tableSendIntents, currency, currencySymbol, noindex: true });
+    res.render('dashboard', { title: 'Invoices', invoices: invoices.map((i) => ({ ...i, display_status: displayStatus(i), currency_symbol: i.currency ? getCurrencySymbol(i.currency) : currencySymbol })), revenueChart: monthlyRevenue(invoices.filter((i) => !i.currency || i.currency === currency)), user, flash, days_left_in_trial, onboarding, invoiceLimitProgress, recentRevenue: recentRevenueCard, annualUpgradePrompt, socialProof, celebration, staleDraftPrompt, paymentClaimPrompt, recentViewPrompt, clientViewedFollowupPrompt, sentNotViewedPrompt, overduePrompt, firstRealInvoicePrompt, freshDraftPrompt, repeatClientPrompt, paymentInstructionsPrompt, recentClientsQuickPicker, pendingQuickInvoice, tableFollowUpIntents, tableSendIntents, currency, currencySymbol, noindex: true });
   } catch (err) {
     console.error(err);
     res.render('dashboard', {
@@ -149,7 +149,7 @@ router.get('/export.csv', requireAuth, async (req, res, next) => {
       ['Invoice', 'Client', 'Client email', 'Issued', 'Due', 'Paid', 'Status', 'Subtotal', 'Tax', 'Total', 'Currency'],
       invoices.filter((i) => !i.is_seed).map((i) => [
         i.invoice_number, i.client_name, i.client_email, day(i.issued_date), day(i.due_date), day(i.paid_at),
-        displayStatus(i), Number(i.subtotal), Number(i.tax_amount), Number(i.total), currency
+        displayStatus(i), Number(i.subtotal), Number(i.tax_amount), Number(i.total), i.currency || currency
       ])
     );
     res.set('Cache-Control', 'no-store');
@@ -2347,6 +2347,7 @@ router.get('/:id', requireAuth, async (req, res) => {
     });
     const paidNextInvoiceCard = buildPaidNextInvoiceCard(invoice, user);
     res.render('invoice-view', {
+      displayStatus: displayStatus(invoice),
       title: `Invoice ${invoice.invoice_number}`,
       invoice,
       user,
@@ -2491,6 +2492,7 @@ router.get('/:id/preview-public', requireAuth, async (req, res) => {
     res.render('invoice-public', {
       title: `Preview — ${invoice.invoice_number}`,
       invoice,
+      displayStatus: displayStatus(invoice),
       preview: true,
       paymentClaimMethods: ['cash', 'check', 'venmo', 'zelle', 'bank_transfer', 'paypal', 'other'],
       paymentClaimReferenceMax: 200,

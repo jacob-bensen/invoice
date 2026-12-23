@@ -560,8 +560,8 @@ async function testPublicViewStripeCtaAndZellePickUpCurrency() {
   // Stripe Pay CTA shows GBP, not USD.
   assert.ok(/Pay £500\.00 to/.test(html),
     'Stripe Pay CTA text must show £500.00');
-  assert.ok(/Pay £500\.00 →/.test(html),
-    'Stripe Pay CTA button must show £500.00 →');
+  assert.ok(/Pay £500\.00/.test(html),
+    'Stripe Pay CTA button must show £500.00');
   // Zelle hint copy uses GBP.
   assert.ok(/send £500\.00 to this email/.test(html),
     'Zelle hint must show £500.00 in the freelancer-set currency');
@@ -601,7 +601,7 @@ async function testPublicViewLineItemsUseJpyForJapaneseYen() {
     },
     invoiceCurrency: 'JPY'
   });
-  assert.ok(/¥50000\.00/.test(html),
+  assert.ok(/¥50,000/.test(html),
     'JPY currency surfaces with the ¥ symbol on amounts');
   assert.ok(!/\$50000\.00/.test(html),
     'no $ on a JPY-priced invoice');

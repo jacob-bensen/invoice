@@ -482,7 +482,7 @@ test('view: banner shows invoice number, client name, total ($X.XX), and hours-o
   });
   assert.match(html, /INV-2026-0042/, 'invoice number visible');
   assert.match(html, /Acme Co\./, 'client name visible');
-  assert.match(html, /\$<span[^>]*>1500\.00<\/span>/, 'total formatted to 2 decimals');
+  assert.match(html, /\$<span[^>]*>1,500\.00<\/span>/, 'total formatted to 2 decimals');
   assert.match(html, /26\+\s+hours/, 'hours-old surface visible');
 });
 

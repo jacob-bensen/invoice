@@ -8,7 +8,10 @@
   const isProUser = !!user && ['pro', 'business', 'agency'].includes(user.plan);
   const onlySeedInvoices = invoices.length > 0 && invoices.every((i) => i.is_seed);
   const amount = (i) => parseFloat(i.total) || 0;
-  const issued = invoices.filter((i) => !i.is_seed && i.status !== 'draft');
+  const sent = invoices.filter((i) => !i.is_seed && i.status !== 'draft');
+  // Totals only add up amounts in the account's own currency.
+  const issued = sent.filter((i) => !i.currency_symbol || i.currency_symbol === sym);
+  const otherCurrency = sent.length - issued.length;
   const collected = issued.filter((i) => i.status === 'paid').reduce((s, i) => s + amount(i), 0);
   const invoiced = issued.reduce((s, i) => s + amount(i), 0);
   const unpaid = issued.filter((i) => i.status !== 'paid');
@@ -27,7 +30,7 @@
       <% } %>
     </div>
     <div class="flex items-center gap-2 print:hidden">
-      <% if (issued.length) { %>
+      <% if (sent.length) { %>
         <a href="/invoices/export.csv" class="btn btn-secondary" data-testid="export-csv"><%- include('partials/icon', { name: 'download' }) %>Export</a>
       <% } %>
       <a href="/invoices/new" class="btn btn-primary lg:hidden"><%- include('partials/icon', { name: 'plus' }) %>New invoice</a>
@@ -49,6 +52,9 @@
   <%- include('partials/dashboard/empty') %>
 
   <% if (invoices.length > 0) { %>
+    <% if (otherCurrency > 0) { %>
+      <p class="mb-2 text-sm text-gray-600">Totals are in <%= locals.currency %>. <%= otherCurrency %> invoice<%= otherCurrency === 1 ? '' : 's' %> in another currency <%= otherCurrency === 1 ? 'is' : 'are' %> not included.</p>
+    <% } %>
     <% if (issued.length) { %>
       <dl class="card mb-6 grid divide-y divide-gray-200 sm:grid-cols-3 sm:divide-x sm:divide-y-0">
         <div class="stat">
@@ -97,7 +103,7 @@
 
   <%- include('partials/dashboard/annual') %>
   <%- include('partials/dashboard/install') %>
-  <%- include('partials/dashboard/bulk-script') %>
+  <%- include('partials/dashboard/bulk-script', { sym }) %>
 </main>
 
 <%- include('partials/upgrade-modal') %>

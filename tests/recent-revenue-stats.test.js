@@ -266,7 +266,7 @@ test('db.getRecentRevenueStats issues parameterised SQL and parses pg DECIMAL st
     // proxy + cast SUM/COUNTs to text/int so pg returns parsed numbers.
     assert.match(calls[0].text, /FROM invoices/i);
     assert.match(calls[0].text, /status\s*=\s*'paid'/);
-    assert.match(calls[0].text, /updated_at\s*>=\s*NOW\(\)\s*-\s*\(\$2\s*\*\s*INTERVAL\s*'1 day'\)/);
+    assert.match(calls[0].text, /COALESCE\(paid_at, updated_at\)\s*>=\s*NOW\(\)\s*-\s*\(\$2\s*\*\s*INTERVAL\s*'1 day'\)/);
     assert.match(calls[0].text, /COUNT\(DISTINCT/);
     // Return shape is parsed numeric, not string.
     assert.strictEqual(stats.totalPaid, 2400);

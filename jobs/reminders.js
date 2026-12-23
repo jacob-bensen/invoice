@@ -66,7 +66,7 @@ function buildReminderSubject(row) {
 
 function buildReminderHtml(row, now = new Date()) {
   const sender = ownerSenderName(row);
-  const total = formatMoney(row.total);
+  const total = formatMoney(row.total, row.currency);
   const due = formatDate(row.due_date);
   const overdue = daysOverdue(row, now);
   const overdueLine = overdue > 0
@@ -95,7 +95,7 @@ function buildReminderHtml(row, now = new Date()) {
 
 function buildReminderText(row, now = new Date()) {
   const sender = ownerSenderName(row);
-  const total = formatMoney(row.total);
+  const total = formatMoney(row.total, row.currency);
   const due = formatDate(row.due_date);
   const overdue = daysOverdue(row, now);
   const lines = [

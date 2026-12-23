@@ -39,7 +39,7 @@
             if (r.invoice_number) label += ' ' + r.invoice_number;
             var amount = '';
             if (typeof r.total === 'number' && isFinite(r.total)) {
-              amount = ' — $' + r.total.toFixed(2);
+              amount = ' — <%= sym %>' + r.total.toFixed(2);
             }
             var who = r.client_name ? ' (' + r.client_name + ')' : '';
             lines.push(label + amount + who + ': ' + r.url);

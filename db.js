@@ -313,6 +313,7 @@ const db = {
          i.client_name      AS client_name,
          i.client_email     AS client_email,
          i.total            AS total,
+         i.currency AS currency,
          i.due_date         AS due_date,
          i.payment_link_url AS payment_link_url,
          i.last_reminder_sent_at AS last_reminder_sent_at,
@@ -369,6 +370,7 @@ const db = {
          i.client_name      AS client_name,
          i.client_email     AS client_email,
          i.total            AS total,
+         i.currency AS currency,
          i.due_date         AS due_date,
          i.payment_link_url AS payment_link_url,
          i.public_token     AS public_token,
@@ -683,6 +685,7 @@ const db = {
          i.invoice_number    AS invoice_number,
          i.client_name       AS client_name,
          i.total             AS invoice_total,
+         i.currency AS currency,
          i.created_at        AS draft_created_at,
          u.email             AS email,
          u.name              AS name,
@@ -741,6 +744,7 @@ const db = {
          i.invoice_number    AS invoice_number,
          i.client_name       AS client_name,
          i.total             AS invoice_total,
+         i.currency AS currency,
          i.created_at        AS draft_created_at,
          u.email             AS email,
          u.name              AS name,
@@ -1122,6 +1126,7 @@ const db = {
          u.unsubscribe_token  AS unsubscribe_token,
          COUNT(i.id)::int     AS overdue_count,
          COALESCE(SUM(i.total), 0)::text AS overdue_total,
+         u.default_currency   AS currency,
          MIN(i.due_date)      AS oldest_due_date,
          MAX(i.due_date)      AS newest_due_date
        FROM users u
@@ -1195,6 +1200,7 @@ const db = {
          i.invoice_number    AS invoice_number,
          i.client_name       AS client_name,
          i.total             AS invoice_total,
+         i.currency AS currency,
          i.first_viewed_at   AS first_viewed_at,
          i.view_count        AS view_count,
          i.status            AS status,
@@ -1273,6 +1279,7 @@ const db = {
          i.invoice_number    AS invoice_number,
          i.client_name       AS client_name,
          i.total             AS invoice_total,
+         i.currency AS currency,
          i.first_viewed_at   AS first_viewed_at,
          i.view_count        AS view_count,
          i.status            AS status,
@@ -1369,6 +1376,7 @@ const db = {
          i.client_name                 AS client_name,
          i.client_email                AS client_email,
          i.total                       AS invoice_total,
+         i.currency AS currency,
          i.sent_via_share_intent_at    AS sent_at,
          i.status                      AS status,
          u.email                       AS email,
@@ -1510,6 +1518,7 @@ const db = {
          i.invoice_number              AS invoice_number,
          i.client_name                 AS client_name,
          i.total                       AS invoice_total,
+         i.currency AS currency,
          i.payment_claimed_at          AS payment_claimed_at,
          i.payment_claim_method        AS payment_claim_method,
          i.payment_claim_reference     AS payment_claim_reference,
@@ -1555,10 +1564,7 @@ const db = {
    * Recent paid-revenue stats for the dashboard "what you collected lately"
    * row (INTERNAL_TODO #107). Returns SUM(total), COUNT(*) and a count of
    * distinct paying clients (deduped on lowercased email-or-name) over a
-   * trailing window. We use `updated_at` as the paid-time proxy because
-   * `status` only flips to 'paid' once and the same UPDATE bumps
-   * `updated_at`; the column drifts only if a paid invoice is later edited
-   * (rare: the typical workflow ends at paid). DECIMAL columns come back
+   * trailing window, by the date each invoice was paid. DECIMAL columns come back
    * from pg as strings — we cast to numbers in JS so the template can
    * format and toLocaleString without re-parsing.
    */
@@ -1571,10 +1577,10 @@ const db = {
     // follow-ups on all open invoices, not invoices opened in the last N days.
     const { rows } = await pool.query(
       `SELECT
-         COALESCE(SUM(total) FILTER (WHERE status = 'paid' AND updated_at >= NOW() - ($2 * INTERVAL '1 day')), 0)::text AS total_paid,
-         COUNT(*) FILTER (WHERE status = 'paid' AND updated_at >= NOW() - ($2 * INTERVAL '1 day'))::int                AS invoice_count,
+         COALESCE(SUM(total) FILTER (WHERE status = 'paid' AND COALESCE(paid_at, updated_at) >= NOW() - ($2 * INTERVAL '1 day')), 0)::text AS total_paid,
+         COUNT(*) FILTER (WHERE status = 'paid' AND COALESCE(paid_at, updated_at) >= NOW() - ($2 * INTERVAL '1 day'))::int                AS invoice_count,
          COUNT(DISTINCT LOWER(COALESCE(NULLIF(client_email, ''), client_name)))
-           FILTER (WHERE status = 'paid' AND updated_at >= NOW() - ($2 * INTERVAL '1 day'))::int                       AS client_count,
+           FILTER (WHERE status = 'paid' AND COALESCE(paid_at, updated_at) >= NOW() - ($2 * INTERVAL '1 day'))::int                       AS client_count,
          COUNT(*) FILTER (WHERE status IN ('sent', 'overdue'))::int                                                    AS unpaid_count
          FROM invoices
         WHERE user_id = $1`,
@@ -1749,11 +1755,23 @@ const db = {
       [userId]
     );
     const row = rows[0] || {};
-    return formatInvoiceNumber({
-      existingCount: row.invoice_count,
-      prefix: row.prefix,
-      startAt: row.start_at
-    });
+    // Deleting an invoice lowers the count, which would hand out a number that
+    // is still in use. Step past any that are taken.
+    const { rows: used } = await pool.query(
+      'SELECT invoice_number FROM invoices WHERE user_id = $1', [userId]
+    );
+    const taken = new Set(used.map((r) => r.invoice_number));
+    let count = row.invoice_count || 0;
+    let number;
+    do {
+      number = formatInvoiceNumber({
+        existingCount: count,
+        prefix: row.prefix,
+        startAt: row.start_at
+      });
+      count += 1;
+    } while (taken.has(number));
+    return number;
   },
 
   /*
@@ -2021,7 +2039,7 @@ const db = {
     const { rows } = await pool.query(
       `SELECT
          i.id, i.invoice_number, i.client_name, i.client_email, i.client_address, i.client_phone,
-         i.items, i.subtotal, i.tax_rate, i.tax_amount, i.total, i.notes,
+         i.items, i.subtotal, i.tax_rate, i.tax_amount, i.total, i.currency, i.notes,
          i.status, i.issued_date, i.due_date,
          i.payment_link_url, i.public_token, i.is_seed,
          i.payment_claimed_at, i.payment_claim_method, i.payment_claim_reference,
@@ -2478,5 +2496,8 @@ const db = {
     return rows[0] || null;
   }
 };
+
+// lib/paid-receipt reaches the pool through db.
+db.pool = pool;
 
 module.exports = { pool, db };

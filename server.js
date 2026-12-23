@@ -8,6 +8,7 @@ const { pool } = require('./db');
 
 const authRoutes = require('./routes/auth');
 const invoiceRoutes = require('./routes/invoices');
+const clientRoutes = require('./routes/clients');
 const billingRoutes = require('./routes/billing');
 const landingRoutes = require('./routes/landing');
 const shareRoutes = require('./routes/share');
@@ -155,6 +156,7 @@ app.post('/onboarding/dismiss', requireAuth, invoiceRoutes.onboardingDismissHand
 
 app.use('/auth', authRoutes);
 app.use('/invoices', invoiceRoutes);
+app.use('/clients', clientRoutes);
 app.use('/billing', billingRoutes);
 app.use('/admin', adminRoutes);
 app.use('/unsubscribe', unsubscribeRoutes);

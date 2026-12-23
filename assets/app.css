@@ -137,12 +137,12 @@
   }
 
   [type="text"], [type="email"], [type="url"], [type="password"], [type="number"],
-  [type="date"], [type="search"], [type="tel"], input:where(:not([type])), textarea, select {
+  [type="date"], [type="search"], [type="tel"], input:where(:not([type])), html textarea, html select {
     background-color: var(--color-surface);
     color: var(--color-gray-900);
     border-color: var(--color-gray-300);
   }
-  ::placeholder { color: var(--color-gray-400); opacity: 1; }
+  html :is(input, textarea)::placeholder { color: var(--color-gray-500); opacity: 1; }
   [type="checkbox"], [type="radio"] { color: var(--color-brand-600); }
   [data-theme="dark"] [type="checkbox"]:not(:checked) { background-color: var(--color-gray-100); }
 
@@ -257,3 +257,6 @@
   .invoice-list .cell-actions > div { justify-content: flex-start; margin-left: -0.5rem; }
   .invoice-list .popover { right: auto; left: 0; }
 }
+
+/* The share panel beside an invoice is narrow, so its controls stack. */
+.side-panel > :first-child, .side-panel > template + * { border-top: 0; }

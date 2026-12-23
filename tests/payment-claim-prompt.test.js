@@ -628,7 +628,7 @@ test('view: banner shows client name, invoice number, total, methodLabel, refere
   });
   assert.match(html, /Pending Co\./, 'client name visible');
   assert.match(html, /INV-2026-0077/, 'invoice number visible');
-  assert.match(html, /\$<span[^>]*>1250\.00<\/span>/, 'total formatted to 2 decimals');
+  assert.match(html, /\$<span[^>]*>1,250\.00<\/span>/, 'total formatted to 2 decimals');
   assert.match(html, /<strong[^>]*data-testid="payment-claim-method-label"[^>]*>Venmo<\/strong>/, 'method label rendered');
   assert.match(html, /data-testid="payment-claim-reference"[^>]*>@payer-handle</, 'reference rendered');
   assert.match(html, /data-testid="payment-claim-note"[^>]*>Sent earlier today</, 'note rendered');

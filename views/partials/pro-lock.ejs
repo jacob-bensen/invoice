@@ -7,7 +7,7 @@
   //              "email_send" / "branding"). Required.
   //   headline — short benefit-led title shown on the lock card. Required.
   //   benefit  — one-sentence outcome the user unlocks. Required.
-  //   icon     — single emoji rendered in the badge. Optional, defaults to 🔒.
+  //   icon     — a name from partials/icon. Optional, defaults to lock.
   //
   // The partial is gated to non-Pro users; on Pro/Agency it silently emits
   // nothing so it's safe to include unconditionally next to a Pro-only block.
@@ -15,17 +15,17 @@
   const proLockFeature = String(proLockCtx.feature || '');
   const proLockHeadline = String(proLockCtx.headline || '');
   const proLockBenefit = String(proLockCtx.benefit || '');
-  const proLockIcon = String(proLockCtx.icon || '🔒');
+  const proLockIcon = String(proLockCtx.icon || 'lock');
   const proLockUser = locals.user || null;
   const proLockIsPaid = proLockUser && ['pro', 'business', 'agency'].includes(proLockUser.plan);
   if (proLockFeature && proLockHeadline && proLockBenefit && !proLockIsPaid) {
 %>
 <div
   data-pro-lock="<%= proLockFeature %>"
-  class="border border-brand-200 bg-linear-to-br from-brand-50 to-white rounded-xl p-5"
+  class="border border-brand-200 bg-brand-50 rounded-xl p-5"
 >
   <div class="flex items-start gap-3">
-    <div class="text-2xl leading-none" aria-hidden="true"><%= proLockIcon %></div>
+    <span class="mt-0.5 text-brand-700"><%- include('icon', { name: proLockIcon, cls: 'size-5' }) %></span>
     <div class="flex-1 min-w-0">
       <div class="flex items-center gap-2 mb-1">
         <h3 class="font-semibold text-gray-900 text-sm"><%= proLockHeadline %></h3>
@@ -38,7 +38,7 @@
         <input type="hidden" name="source" value="pro-lock-<%= proLockFeature %>">
         <button
           type="submit"
-          class="bg-brand-600 text-white text-sm font-semibold px-4 py-2 rounded-lg hover:bg-brand-600/90 transition"
+          class="btn btn-primary"
         >
           Start 7-day free trial &rarr;
         </button>

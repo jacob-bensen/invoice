@@ -15,6 +15,7 @@
 const express = require('express');
 const { db } = require('../db');
 const { isValidPublicToken } = require('../lib/share-link');
+const { displayStatus } = require('../lib/invoice-stats');
 const { isLikelyBotUserAgent } = require('../lib/client-view');
 const emailLib = require('../lib/email');
 const { triggerFirstSentCelebration } = require('../lib/first-sent-celebration');
@@ -160,6 +161,7 @@ router.get('/i/:token', async (req, res) => {
   res.render('invoice-public', {
     title: `Invoice ${invoice.invoice_number} — DecentInvoice`,
     invoice,
+    displayStatus: displayStatus(invoice),
     paymentClaimMethods: Array.from(PAYMENT_CLAIM_METHODS),
     paymentClaimReferenceMax: PAYMENT_CLAIM_REFERENCE_MAX,
     paymentClaimNoteMax: PAYMENT_CLAIM_NOTE_MAX,

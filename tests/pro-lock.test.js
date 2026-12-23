@@ -72,8 +72,7 @@ async function testRendersDefaultIconWhenIconOmitted() {
     csrfToken: '',
     proLock: { feature: 'x', headline: 'h', benefit: 'b' }
   });
-  // Default icon is the padlock emoji.
-  assert.ok(html.includes('🔒'),
+  assert.ok(html.includes('M7 11V7a5 5 0 0 1 10'),
     'lock card must fall back to a padlock icon when none is supplied');
 }
 

@@ -160,7 +160,7 @@ function testFirstSentEmailContentEmbedsKeyFields() {
   const html = buildFirstSentCelebrationHtml(owner, invoice);
   assert.ok(html.includes('INV-2026-0001'), 'HTML embeds invoice number');
   assert.ok(html.includes('Acme Co.'), 'HTML embeds client name');
-  assert.ok(html.includes('1234.50'), 'HTML embeds formatted total');
+  assert.ok(html.includes('1,234.50'), 'HTML embeds formatted total');
   assert.ok(html.includes('Ann'), 'HTML greets by name');
   const text = buildFirstSentCelebrationText(owner, invoice);
   assert.ok(text.includes('INV-2026-0001') && text.includes('Acme Co.') && text.includes('Ann'),

@@ -15,8 +15,8 @@
     <% } %>
 
     <% if (locals.sent) { %>
-      <div data-testid="forgot-success" class="bg-surface rounded-2xl shadow-sm border border-gray-200 p-8 text-center">
-        <div class="text-3xl mb-2">📬</div>
+      <div data-testid="forgot-success" class="bg-surface rounded-xl shadow-sm border border-gray-200 p-8 text-center">
+        <span class="mx-auto mb-4 grid size-12 place-items-center rounded-xl bg-brand-50 text-brand-700" aria-hidden="true"><%- include('../partials/icon', { name: 'mail', cls: 'size-6' }) %></span>
         <h2 class="text-lg font-semibold text-gray-900 mb-2">Check your inbox</h2>
         <p class="text-sm text-gray-600">
           If an account exists for <strong><%= locals.submittedEmail || '' %></strong>, we've sent a one-time reset link. The link is good for 60 minutes.
@@ -26,7 +26,7 @@
         </p>
       </div>
     <% } else { %>
-      <div class="bg-surface rounded-2xl shadow-sm border border-gray-200 p-8">
+      <div class="bg-surface rounded-xl shadow-sm border border-gray-200 p-8">
         <form action="/auth/forgot" method="POST" class="space-y-4">
           <input type="hidden" name="_csrf" value="<%= locals.csrfToken || '' %>">
           <div>
@@ -35,7 +35,7 @@
               value="<%= locals.values ? values.email : '' %>"
               class="w-full border border-gray-300 rounded-lg px-3 py-2.5 text-sm focus:outline-hidden focus:ring-2 focus:ring-brand-500 focus:border-transparent">
           </div>
-          <button type="submit" class="w-full bg-brand-600 text-white font-semibold py-2.5 rounded-lg hover:bg-brand-600/90 transition">
+          <button type="submit" class="w-full btn btn-primary">
             Email me a reset link &rarr;
           </button>
         </form>

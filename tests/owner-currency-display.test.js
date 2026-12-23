@@ -214,9 +214,9 @@ async function testInvoicePrintRendersJpyOnTotal() {
     user: { plan: 'free', default_currency: 'JPY' },
     currency: 'JPY'
   });
-  assert.ok(/data-testid="invoice-print-total"[^>]*>¥50000\.00</.test(html),
+  assert.ok(/data-testid="invoice-print-total"[^>]*>¥50,000</.test(html),
     'JPY total renders with ¥');
-  assert.ok(html.includes('¥50000.00'), 'JPY line-item amount also uses ¥');
+  assert.ok(html.includes('¥50,000'), 'JPY line-item amount also uses ¥');
 }
 
 // ---------- 5-6. views/invoice-form.ejs --------------------------------
@@ -287,11 +287,11 @@ async function testInvoiceFormAlpineXTextUsesCurrencySymbol() {
   // currency as they type.
   assert.ok(/x-text="currencySymbol \+ \(item\.quantity \* item\.unit_price\)/.test(html),
     'live line-item total uses currencySymbol — not a literal $');
-  assert.ok(/x-text="currencySymbol \+ subtotal\.toFixed\(2\)"/.test(html),
+  assert.ok(/x-text="currencySymbol \+ subtotal\.toLocaleString\(/.test(html),
     'live subtotal uses currencySymbol');
-  assert.ok(/x-text="currencySymbol \+ taxAmount\.toFixed\(2\)"/.test(html),
+  assert.ok(/x-text="currencySymbol \+ taxAmount\.toLocaleString\(/.test(html),
     'live tax amount uses currencySymbol');
-  assert.ok(/x-text="currencySymbol \+ total\.toFixed\(2\)"/.test(html),
+  assert.ok(/x-text="currencySymbol \+ total\.toLocaleString\(/.test(html),
     'live total uses currencySymbol');
   // The factory must accept a 6th constructor arg AND that arg must be
   // threaded from the EJS x-data binding. EJS `<%= JSON.stringify(...) %>`

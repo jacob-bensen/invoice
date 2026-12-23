@@ -338,7 +338,7 @@ test('view: banner shows client name, invoice number, total, daysAgo', () => {
   });
   assert.match(html, /Acme Corp/, 'client name visible');
   assert.match(html, /INV-2026-0099/, 'invoice number visible');
-  assert.match(html, /\$<span[^>]*>1500\.00<\/span>/, 'total formatted to 2 decimals');
+  assert.match(html, /\$<span[^>]*>1,500\.00<\/span>/, 'total formatted to 2 decimals');
   assert.match(html, /<span[^>]*data-testid="repeat-client-days-ago"[^>]*>2<\/span>\s*days?\s*ago/, 'daysAgo surface visible');
 });
 

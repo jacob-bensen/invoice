@@ -306,7 +306,7 @@ test('view: card renders with client name + primary + secondary CTAs on paid inv
   const block = html.match(/data-testid="paid-next-invoice-card"[\s\S]{0,4000}/);
   assert.ok(block, 'card rendered');
   assert.match(block[0], /data-paid-days-ago="2"/);
-  assert.match(block[0], /🎉 Paid!/);
+  assert.match(block[0], /Paid/);
   assert.match(block[0], /data-testid="paid-next-invoice-card-client-name"[^>]*>Acme Corp</);
   assert.match(block[0], /Ready to invoice/);
   assert.match(block[0], /for the next job/);

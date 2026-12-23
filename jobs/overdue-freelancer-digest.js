@@ -98,7 +98,7 @@ function buildOverdueDigestSubject(row) {
 function buildOverdueDigestHtml(row, now = new Date(), opts) {
   const greeting = greetingName(row);
   const n = parseInt(row && row.overdue_count, 10) || 0;
-  const total = formatMoney(row && row.overdue_total);
+  const total = formatMoney(row && row.overdue_total, row && row.currency);
   const oldest = daysOverdue(row && row.oldest_due_date, now);
   const dashUrl = dashboardUrl(opts);
   const dashButton = dashUrl
@@ -133,7 +133,7 @@ function buildOverdueDigestHtml(row, now = new Date(), opts) {
 function buildOverdueDigestText(row, now = new Date(), opts) {
   const greeting = greetingName(row);
   const n = parseInt(row && row.overdue_count, 10) || 0;
-  const total = formatMoney(row && row.overdue_total);
+  const total = formatMoney(row && row.overdue_total, row && row.currency);
   const oldest = daysOverdue(row && row.oldest_due_date, now);
   const dashUrl = dashboardUrl(opts);
   const noun = n === 1 ? 'invoice' : 'invoices';

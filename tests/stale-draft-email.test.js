@@ -96,7 +96,7 @@ test('html: escapes hostile name + client + threads CTA URL when APP_URL is set'
   assert.match(html, /&lt;script&gt;alert\(1\)&lt;\/script&gt;/);
   assert.match(html, /X &amp; Co/);
   assert.match(html, /INV-2026-0003/);
-  assert.match(html, /\$1500\.00/, 'total must be money-formatted');
+  assert.match(html, /\$1,500\.00/, 'total must be money-formatted');
   assert.match(html, /48 hours/, 'hours-old anchor inline in body');
   assert.match(html, /https:\/\/decentinvoice\.com\/invoices\/7/,
     'CTA must deep-link to /invoices/<id> (not just /dashboard)');

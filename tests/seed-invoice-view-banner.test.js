@@ -120,10 +120,8 @@ async function testBannerRendersOnSeedRegardlessOfStatus() {
 async function testBannerSitsAboveActionBar() {
   const html = await renderView({ invoice: makeInvoice({ is_seed: true, status: 'draft' }) });
   const bannerStart = html.indexOf(BANNER_TESTID);
-  // Match the actual button text (with emoji prefix) — the literal phrase
-  // "Mark as Sent" also appears in HTML comments above the banner, so we
-  // anchor on the emoji-prefixed render that only the button uses.
-  const markSentBtn = html.indexOf('📤 Mark as Sent');
+  // The phrase also appears in HTML comments above; the button is the last use.
+  const markSentBtn = html.lastIndexOf('Mark as Sent');
   const billTo = html.indexOf('Bill To');
   assert.ok(bannerStart >= 0, 'banner present');
   assert.ok(markSentBtn > bannerStart,

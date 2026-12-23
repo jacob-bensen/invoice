@@ -86,7 +86,7 @@ test('html: escapes hostile name + client + threads CTA URL when APP_URL is set'
   assert.match(html, /&lt;script&gt;alert\(1\)&lt;\/script&gt;/);
   assert.match(html, /X &amp; Co/);
   assert.match(html, /INV-2026-0003/);
-  assert.match(html, /\$1500\.00/, 'total must be money-formatted');
+  assert.match(html, /\$1,500\.00/, 'total must be money-formatted');
   assert.match(html, /2 days ago/, 'days-since-viewed anchor inline in body');
   assert.match(html, /3 times/, 'view_count >1 surfaces the multi-view line');
   assert.match(html, /https:\/\/decentinvoice\.com\/invoices\/71/,
@@ -129,7 +129,7 @@ test('text: includes greeting, day anchor, client + CTA URL with trimmed trailin
   assert.match(txt, /Hi Sam,/);
   assert.match(txt, /Acme/);
   assert.match(txt, /INV-2026-0003/);
-  assert.match(txt, /\$1500\.00/);
+  assert.match(txt, /\$1,500\.00/);
   assert.match(txt, /2 days ago/);
   assert.match(txt, /4 times/);
   assert.match(txt, /https:\/\/decentinvoice\.com\/invoices\/71/);

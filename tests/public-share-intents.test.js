@@ -52,11 +52,11 @@ function testIntentsHappyPath() {
   // Body contract: greeting + facts + URL last (SMS-truncation-safe)
   assert.ok(out.body.startsWith('Hi Acme Co,'), `body greets the client: "${out.body}"`);
   assert.ok(out.body.includes('invoice INV-2026-0042'), 'body names the invoice');
-  assert.ok(out.body.includes('$1500.00'), 'body shows the formatted total');
+  assert.ok(out.body.includes('$1,500.00'), 'body shows the formatted total');
   assert.ok(out.body.endsWith('https://decentinvoice.com/i/cafef00ddeadbeef'),
     'URL is last so a truncated SMS preview keeps the click target');
   // Subject contract
-  assert.strictEqual(out.subject, 'Invoice INV-2026-0042 — $1500.00');
+  assert.strictEqual(out.subject, 'Invoice INV-2026-0042 — $1,500.00');
 }
 
 function testIntentsUrlEncodingOnEveryOutput() {

@@ -67,7 +67,7 @@
         <p class="attn-title"><% if (c.clientName) { %><strong data-testid="payment-claim-client-name"><%= c.clientName %></strong> says<% } else { %>Your client says<% } %> they sent payment</p>
         <p class="attn-detail">
           <a href="/invoices/<%= c.id %>" class="attn-link" data-testid="payment-claim-open-invoice"><span data-testid="payment-claim-invoice-number"><%= c.invoiceNumber %></span></a>
-          (<%= sym %><span data-testid="payment-claim-total"><%= c.total.toFixed(2) %></span>)
+          (<%= sym %><span data-testid="payment-claim-total"><%= c.total.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) %></span>)
           via <strong data-testid="payment-claim-method-label"><%= c.methodLabel %></strong><% if (c.reference) { %>,
             ref: <span data-testid="payment-claim-reference"><%= c.reference %></span><% } %>.
           Check that the money arrived, then confirm.
@@ -99,7 +99,7 @@
         <p class="attn-title"><strong data-testid="repeat-client-name"><%= r.clientName %></strong> just paid. Bill them again?</p>
         <p class="attn-detail">
           <span data-testid="repeat-client-invoice-number"><%= r.invoiceNumber %></span>
-          (<%= sym %><span data-testid="repeat-client-total"><%= r.total.toFixed(2) %></span>) was paid
+          (<%= sym %><span data-testid="repeat-client-total"><%= r.total.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) %></span>) was paid
           <% if (r.daysAgo === 0) { %><span data-testid="repeat-client-days-ago">today</span>.<% } else { %><span data-testid="repeat-client-days-ago"><%= r.daysAgo %></span> day<% if (r.daysAgo !== 1) { %>s<% } %> ago.<% } %>
           We'll copy the items into a new draft.
         </p>

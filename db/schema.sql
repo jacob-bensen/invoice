@@ -699,3 +699,22 @@ DROP TRIGGER IF EXISTS invoices_stamp_paid_at ON invoices;
 CREATE TRIGGER invoices_stamp_paid_at
   BEFORE INSERT OR UPDATE OF status ON invoices
   FOR EACH ROW EXECUTE FUNCTION stamp_invoice_paid_at();
+
+-- Each invoice keeps the currency it was raised in. Before this, pay links,
+-- emails and messages fell back to USD whatever the account's currency was.
+-- New rows copy the owner's default; later changes to it leave them alone.
+ALTER TABLE invoices ADD COLUMN IF NOT EXISTS currency CHAR(3);
+UPDATE invoices i SET currency = u.default_currency
+  FROM users u WHERE u.id = i.user_id AND i.currency IS NULL;
+
+CREATE OR REPLACE FUNCTION set_invoice_currency() RETURNS trigger AS $$
+BEGIN
+  NEW.currency := COALESCE(NEW.currency, (SELECT default_currency FROM users WHERE id = NEW.user_id));
+  RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+DROP TRIGGER IF EXISTS invoices_set_currency ON invoices;
+CREATE TRIGGER invoices_set_currency
+  BEFORE INSERT ON invoices
+  FOR EACH ROW EXECUTE FUNCTION set_invoice_currency();

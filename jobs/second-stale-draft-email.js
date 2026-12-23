@@ -89,7 +89,7 @@ function buildSecondStaleDraftSubject() {
 function buildSecondStaleDraftHtml(row, now = new Date(), opts) {
   const number = (row && row.invoice_number) || '';
   const clientName = (row && row.client_name) || 'your client';
-  const total = formatMoney(row && row.invoice_total);
+  const total = formatMoney(row && row.invoice_total, row && row.currency);
   const days = daysOld(row && row.draft_created_at, now);
   const greeting = greetingName(row);
   const url = ctaUrl(row, opts);
@@ -122,7 +122,7 @@ function buildSecondStaleDraftHtml(row, now = new Date(), opts) {
 function buildSecondStaleDraftText(row, now = new Date(), opts) {
   const number = (row && row.invoice_number) || '';
   const clientName = (row && row.client_name) || 'your client';
-  const total = formatMoney(row && row.invoice_total);
+  const total = formatMoney(row && row.invoice_total, row && row.currency);
   const days = daysOld(row && row.draft_created_at, now);
   const greeting = greetingName(row);
   const url = ctaUrl(row, opts);

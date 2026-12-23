@@ -103,7 +103,7 @@ test('lib: buildPaymentReminderHtml includes formatted total, invoice number, "v
     { name: 'Sam', business_name: 'Sam Co', email: 'sam@sam.co' }
   );
   assert.ok(/INV-2026-0042/.test(html), 'invoice number rendered');
-  assert.ok(/\$1500\.00/.test(html), 'total rendered with $ symbol + 2 decimals (formatMoney contract): ' + html.slice(0, 200));
+  assert.ok(/\$1,500\.00/.test(html), 'total rendered with $ symbol + 2 decimals (formatMoney contract): ' + html.slice(0, 200));
   assert.ok(/decentinvoice\.test\/i\/abcdef0123456789/.test(html),
     'public share URL rendered');
   assert.ok(/View.{1,15}pay invoice/i.test(html), 'CTA button label');

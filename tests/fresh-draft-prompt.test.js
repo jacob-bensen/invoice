@@ -290,7 +290,7 @@ test('shareIntents carries whatsapp + sms + url when public_token is present', (
   // recipient sees context inside the compose window.
   const decoded = decodeURIComponent(out.shareIntents.whatsapp);
   assert.ok(decoded.indexOf('INV-2026-0042') !== -1, 'body mentions invoice number');
-  assert.ok(decoded.indexOf('$1500.00') !== -1, 'body mentions $-formatted amount');
+  assert.ok(decoded.indexOf('$1,500.00') !== -1, 'body mentions $-formatted amount');
 });
 
 test('shareIntents carries a mailto: deep-link when public_token is present', () => {
@@ -404,7 +404,7 @@ test('view: invoice number + total ($X.XX) surface in the body', () => {
     freshDraftPrompt: { id: 17, invoiceNumber: 'INV-2026-0042', clientName: 'Acme Co.', total: 1500, ageMinutes: 30 }
   });
   assert.match(html, /INV-2026-0042/);
-  assert.match(html, /\$<span[^>]*>1500\.00<\/span>/, 'total formatted to 2 decimals');
+  assert.match(html, /\$<span[^>]*>1,500\.00<\/span>/, 'total formatted to 2 decimals');
 });
 
 test('view: primary CTA deep-links to /invoices/:id', () => {

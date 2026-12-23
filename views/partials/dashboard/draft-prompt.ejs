@@ -23,7 +23,7 @@
     </p>
     <p class="attn-detail">
       <a href="/invoices/<%= draft.id %>" class="attn-link" data-testid="<%= t(fresh ? 'open-link' : 'view-link') %>"><span data-testid="<%= t('invoice-number') %>"><%= draft.invoiceNumber %></span></a>
-      (<%= sym %><span data-testid="<%= t('total') %>"><%= draft.total.toFixed(2) %></span>)
+      (<%= sym %><span data-testid="<%= t('total') %>"><%= draft.total.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) %></span>)
       <% if (fresh) { %>is a draft. Your client can't see it yet.<% } else { %>has been a draft for <%= age %>. Your client can't see it yet.<% } %>
     </p>
     <p x-show="emailError" x-cloak x-text="emailError === 'no_client_email' ? 'Add a client email on this invoice first.' : emailError === 'not_configured' ? 'Email delivery is not configured yet — use another channel below.' : 'Could not send — try another channel below.'"

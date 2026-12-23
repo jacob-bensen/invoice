@@ -338,12 +338,13 @@ run('server.js wires formatTrialCountdown into res.locals.trialCountdown', () =>
 
 run('routes/auth.js login + register persist trial_ends_at on session.user', () => {
   const authSrc = fs.readFileSync(path.join(__dirname, '..', 'routes', 'auth.js'), 'utf8');
-  // Both register and login set req.session.user — both must include
+  const signInSrc = fs.readFileSync(path.join(__dirname, '..', 'lib', 'sign-in.js'), 'utf8');
+  // Every sign-in route goes through lib/sign-in, which must include
   // trial_ends_at so the pill renders correctly the moment the user is
   // returning to a trial mid-flight (login from a different device).
-  const matches = authSrc.match(/trial_ends_at:/g) || [];
-  assert.ok(matches.length >= 2,
-    `auth.js must set trial_ends_at on both login and register session shapes (found ${matches.length})`);
+  const matches = authSrc.match(/await signIn\(req, user\)/g) || [];
+  assert.ok(signInSrc.includes('trial_ends_at:') && matches.length >= 2,
+    `login and register must both set trial_ends_at through signIn (found ${matches.length})`);
 });
 
 run('routes/invoices.js dashboard refresh keeps trial_ends_at fresh', () => {

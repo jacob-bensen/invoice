@@ -1,0 +1,78 @@
+<%- include('partials/head') %>
+<%- include('partials/nav') %>
+<%
+  const money = (n) => currencySymbol + n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const prefill = (c) => '/invoices/quick?' + new URLSearchParams(
+    [['client_name', c.name], ['client_email', c.email], ['client_phone', c.phone]].filter(([, v]) => v)
+  );
+  const initials = (name) => name.split(/\s+/).slice(0, 2).map((w) => w[0]).join('').toUpperCase();
+%>
+<main id="main" class="mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:px-8 lg:py-10">
+  <header class="mb-6">
+    <h1 class="text-2xl font-semibold tracking-tight text-gray-900">Clients</h1>
+    <p class="mt-1 text-sm text-gray-600">Everyone you have invoiced. Clients are added when you create an invoice.</p>
+  </header>
+
+  <% if (!clients.length) { %>
+    <div class="card px-6 py-14 text-center" data-testid="clients-empty">
+      <span class="mx-auto mb-4 grid size-12 place-items-center rounded-xl bg-brand-50 text-brand-700"><%- include('partials/icon', { name: 'users', cls: 'size-6' }) %></span>
+      <h2 class="text-lg font-semibold text-gray-900">No clients yet</h2>
+      <p class="mx-auto mt-1 mb-6 max-w-sm text-sm text-gray-600">Create an invoice and the client will show up here with what they owe you.</p>
+      <a href="/invoices/quick" class="btn btn-primary">Create an invoice</a>
+    </div>
+  <% } else { %>
+    <div class="card relative" data-testid="clients-list">
+      <% if (clients.length > 5) { %>
+        <div class="border-b border-gray-200 p-3" data-invoice-filter>
+          <label class="relative block sm:w-72">
+            <span class="sr-only">Search clients</span>
+            <%- include('partials/icon', { name: 'search', cls: 'pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-gray-500' }) %>
+            <input type="search" data-page-search placeholder="Search clients" autocomplete="off" class="h-10 w-full rounded-lg pr-3 pl-9 text-sm">
+          </label>
+        </div>
+      <% } %>
+      <table class="invoice-list w-full text-sm">
+        <thead>
+          <tr class="border-b border-gray-200 text-left text-gray-600">
+            <th scope="col" class="px-5 py-3 font-medium">Client</th>
+            <th scope="col" class="px-3 py-3 text-right font-medium">Invoices</th>
+            <th scope="col" class="px-3 py-3 font-medium">Last invoiced</th>
+            <th scope="col" class="px-3 py-3 text-right font-medium">Total invoiced</th>
+            <th scope="col" class="px-3 py-3 text-right font-medium">Owes you</th>
+            <th scope="col" class="px-3 py-3"><span class="sr-only">Actions</span></th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-gray-200">
+          <% clients.forEach((c) => { %>
+            <tr data-testid="client-row" data-search="<%= [c.name, c.email].join(' ').toLowerCase() %>">
+              <td class="cell-client px-5 py-3.5">
+                <div class="flex items-center gap-3">
+                  <span class="hidden size-9 flex-none place-items-center rounded-full bg-gray-100 text-xs font-semibold text-gray-700 md:grid" aria-hidden="true"><%= initials(c.name) %></span>
+                  <div class="min-w-0">
+                    <p class="font-medium text-gray-900"><%= c.name %></p>
+                    <% if (c.email && c.email !== c.name) { %><p class="truncate text-[13px] text-gray-600"><%= c.email %></p><% } %>
+                  </div>
+                </div>
+              </td>
+              <td class="cell-due num px-3 py-3.5 text-right text-gray-700"><%= c.invoiceCount %></td>
+              <td class="cell-due px-3 py-3.5 whitespace-nowrap text-gray-700"><a class="hover:underline" href="/invoices/<%= c.lastInvoiceId %>"><%= c.lastInvoicedAt ? c.lastInvoicedAt.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : 'View' %></a></td>
+              <td class="cell-due num px-3 py-3.5 text-right text-gray-700"><%= money(c.invoiced) %></td>
+              <td class="cell-amount num px-3 py-3.5 text-right font-medium <%= c.outstanding ? 'text-gray-900' : 'text-gray-500' %>">
+                <%= money(c.outstanding) %>
+                <% if (c.overdue) { %><span class="block text-[13px] font-medium text-red-700">Overdue</span><% } %>
+              </td>
+              <td class="cell-actions px-3 py-3"><div class="flex justify-end">
+                <a href="<%= prefill(c) %>" class="row-action"><%- include('partials/icon', { name: 'plus', cls: 'size-3.5' }) %>New invoice</a>
+              </div></td>
+            </tr>
+          <% }) %>
+        </tbody>
+      </table>
+      <p class="hidden px-5 py-10 text-center text-sm text-gray-600" data-filter-empty role="status">No clients match. <button type="button" class="font-medium text-brand-700 underline underline-offset-4" data-filter-reset>Show all</button></p>
+    </div>
+  <% } %>
+</main>
+
+<%- include('partials/footer') %>
+</body>
+</html>
