@@ -1,38 +1,94 @@
-<nav class="bg-white border-b border-gray-200 px-4 py-3">
-  <div class="max-w-5xl mx-auto flex items-center justify-between">
-    <a href="/" class="text-xl font-bold text-brand-600">⚡ DecentInvoice</a>
-    <div class="flex items-center gap-4">
-      <% if (user) { %>
-        <span class="text-sm text-gray-500">
-          <% if (user.plan === 'pro') { %>
-            <span class="bg-brand-100 text-brand-700 text-xs font-semibold px-2 py-0.5 rounded-full">PRO</span>
-          <% } else { %>
-            <a href="/billing/upgrade" class="text-brand-600 text-xs font-semibold hover:underline">Upgrade to Pro</a>
-          <% } %>
-        </span>
-        <% if (locals.trialCountdown) { %>
-          <a
-            href="/billing/upgrade?cycle=annual&utm=nav-countdown"
-            data-testid="nav-trial-countdown"
-            data-trial-urgent="<%= trialCountdown.urgent ? 'true' : 'false' %>"
-            class="hidden sm:inline-flex items-center gap-1.5 <%= trialCountdown.urgent ? 'bg-red-50 text-red-700 border-red-200 hover:bg-red-100' : 'bg-amber-50 text-amber-800 border-amber-200 hover:bg-amber-100' %> border text-xs font-semibold px-2.5 py-1 rounded-full transition"
-            title="<%= trialCountdown.urgent ? 'Trial ends today — add a card to keep Pro features.' : 'Add a card to keep Pro features when your trial ends.' %>"
-          >
-            <span aria-hidden="true"><%= trialCountdown.urgent ? '⏱' : '⏳' %></span>
-            <span><%= (trialCountdown.urgent && trialCountdown.urgentLabel) ? trialCountdown.urgentLabel : trialCountdown.label %> in trial</span>
-            <span class="hidden md:inline opacity-70">· Add card</span>
-          </a>
-        <% } %>
-        <a href="/invoices" class="text-sm text-gray-600 hover:text-gray-900">Invoices</a>
-        <a href="/billing/settings" class="text-sm text-gray-600 hover:text-gray-900">Settings</a>
-        <form action="/auth/logout" method="POST" class="inline">
-          <input type="hidden" name="_csrf" value="<%= locals.csrfToken || '' %>">
-          <button class="text-sm text-gray-600 hover:text-gray-900">Log out</button>
-        </form>
-      <% } else { %>
-        <a href="/auth/login" class="text-sm text-gray-600 hover:text-gray-900">Log in</a>
-        <a href="/auth/register" class="bg-brand-600 text-white text-sm px-4 py-2 rounded-lg hover:bg-brand-700 transition">Get started free</a>
-      <% } %>
+<%
+  const __user = locals.user || null;
+  const __paid = __user && __user.plan && __user.plan !== 'free';
+  const __path = locals.currentPath || '';
+  const __current = (test) => (test ? 'aria-current="page"' : '');
+  const __onNew = __path === '/invoices/new' || __path.startsWith('/invoices/quick');
+  const __onInvoices = __path.startsWith('/invoices') && !__onNew;
+  const __onClients = __path.startsWith('/clients');
+  const __onSettings = __path.startsWith('/billing/settings');
+%>
+<a href="#main" class="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 focus:rounded-lg focus:bg-surface focus:px-4 focus:py-2 focus:shadow-pop">Skip to content</a>
+<% if (__user) { %>
+<%
+  const trialPill = (cls) => {
+    const c = locals.trialCountdown;
+    const tone = c.urgent
+      ? 'bg-red-50 text-red-700 border-red-200 hover:bg-red-100'
+      : 'bg-amber-50 text-amber-800 border-amber-200 hover:bg-amber-100';
+    return { c, tone, cls };
+  };
+%>
+<!-- Desktop sidebar -->
+<aside class="fixed inset-y-0 left-0 z-40 hidden w-62 flex-col border-r border-gray-200 bg-surface px-3 py-5 lg:flex print:hidden">
+  <a href="/invoices" class="mb-6 px-3 text-gray-900"><%- include('logo') %></a>
+  <a href="/invoices/new" class="btn btn-primary mb-5" <%- __current(__onNew) %>>
+    <%- include('icon', { name: 'plus' }) %> New invoice
+  </a>
+  <nav class="flex flex-col gap-1" aria-label="Main">
+    <a href="/invoices" class="side-link" <%- __current(__onInvoices) %>><%- include('icon', { name: 'invoice' }) %> Invoices</a>
+    <a href="/clients" class="side-link" <%- __current(__onClients) %>><%- include('icon', { name: 'users' }) %> Clients</a>
+    <a href="/billing/settings" class="side-link" <%- __current(__onSettings) %>><%- include('icon', { name: 'settings' }) %> Settings</a>
+  </nav>
+
+  <div class="mt-auto flex flex-col gap-1">
+    <% if (locals.trialCountdown) { const t = trialPill(); %>
+      <a
+        href="/billing/upgrade?cycle=annual&utm=nav-countdown"
+        data-testid="nav-trial-countdown"
+        data-trial-urgent="<%= t.c.urgent ? 'true' : 'false' %>"
+        class="mb-2 block rounded-lg border px-3 py-2.5 text-sm transition <%= t.tone %>"
+        title="<%= t.c.urgent ? 'Trial ends today — add a card to keep Pro features.' : 'Add a card to keep Pro features when your trial ends.' %>"
+      >
+        <span class="block font-semibold"><%= (t.c.urgent && t.c.urgentLabel) ? t.c.urgentLabel : t.c.label %> in trial</span>
+        <span class="opacity-80">Add card to keep Pro</span>
+      </a>
+    <% } else if (!__paid) { %>
+      <a href="/billing/upgrade" class="mb-2 block rounded-lg border border-brand-200 bg-brand-50 px-3 py-2.5 text-sm text-brand-800 transition hover:bg-brand-100">
+        <span class="block font-semibold">Upgrade to Pro</span>
+        <span class="opacity-80">Unlimited invoices, pay links</span>
+      </a>
+    <% } %>
+    <button type="button" class="side-link w-full" data-theme-toggle><%- include('icon', { name: 'moon' }) %> Switch theme</button>
+    <form action="/auth/logout" method="POST">
+      <input type="hidden" name="_csrf" value="<%= locals.csrfToken || '' %>">
+      <button class="side-link w-full"><%- include('icon', { name: 'logout' }) %> Log out</button>
+    </form>
+    <div class="mt-3 flex items-center gap-2 border-t border-gray-200 px-3 pt-4 text-sm">
+      <span class="min-w-0 truncate text-gray-600"><%= __user.name || __user.email %></span>
+      <% if (__paid) { %><span class="ml-auto rounded-full bg-brand-100 px-2 py-0.5 text-xs font-semibold text-brand-800"><%= __user.plan === 'pro' ? 'PRO' : String(__user.plan).toUpperCase() %></span><% } %>
     </div>
   </div>
+</aside>
+
+<!-- Phone header + tab bar -->
+<header class="flex items-center justify-between border-b border-gray-200 bg-surface px-4 py-3 lg:hidden print:hidden">
+  <a href="/invoices" class="text-gray-900"><%- include('logo') %></a>
+  <div class="flex items-center gap-1">
+    <% if (locals.trialCountdown) { const t = trialPill(); %>
+      <a href="/billing/upgrade?cycle=annual&utm=nav-countdown" class="rounded-full border px-2.5 py-1 text-xs font-semibold <%= t.tone %>"><%= (t.c.urgent && t.c.urgentLabel) ? t.c.urgentLabel : t.c.label %></a>
+    <% } else if (!__paid) { %>
+      <a href="/billing/upgrade" class="rounded-full border border-brand-200 bg-brand-50 px-2.5 py-1 text-xs font-semibold text-brand-800">Upgrade</a>
+    <% } %>
+    <button type="button" class="btn btn-ghost px-2.5" data-theme-toggle aria-label="Switch theme"><%- include('icon', { name: 'moon' }) %></button>
+  </div>
+</header>
+<nav class="fixed inset-x-0 bottom-0 z-40 flex border-t border-gray-200 bg-surface pb-[env(safe-area-inset-bottom)] lg:hidden print:hidden" aria-label="Main">
+  <a href="/invoices" class="tab-link" <%- __current(__onInvoices) %>><%- include('icon', { name: 'invoice' }) %> Invoices</a>
+  <a href="/invoices/new" class="tab-link" <%- __current(__onNew) %>><%- include('icon', { name: 'plus' }) %> New</a>
+  <a href="/clients" class="tab-link" <%- __current(__onClients) %>><%- include('icon', { name: 'users' }) %> Clients</a>
+  <a href="/billing/settings" class="tab-link" <%- __current(__onSettings) %>><%- include('icon', { name: 'settings' }) %> Settings</a>
 </nav>
+<% } else { %>
+<header class="border-b border-gray-200 bg-surface print:hidden">
+  <div class="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3.5 sm:px-6">
+    <a href="/" class="text-gray-900"><%- include('logo') %></a>
+    <nav class="flex items-center gap-1 sm:gap-2" aria-label="Main">
+      <a href="/#pricing" class="btn btn-ghost hidden sm:inline-flex">Pricing</a>
+      <a href="/auth/login" class="btn btn-ghost">Log in</a>
+      <a href="/auth/register" class="btn btn-primary">Start free</a>
+    </nav>
+  </div>
+</header>
+<% } %>
+<div id="main"></div>

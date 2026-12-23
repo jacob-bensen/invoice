@@ -11,7 +11,7 @@
   const initialPaymentInstructions = typeof sub.payment_instructions === 'string' ? sub.payment_instructions : '';
   const initialBusinessName = typeof sub.business_name === 'string' ? sub.business_name : '';
   const planName = (locals.user && typeof user.plan === 'string') ? user.plan : 'free';
-  const canEmailFromForm = planName === 'pro' || planName === 'agency';
+  const canEmailFromForm = ['pro', 'business', 'agency'].includes(planName);
   // Free-tier users with no Stripe Pay button and no payment_instructions
   // set yet: their first share link shows the invoice but no way for the
   // client to actually pay. Capturing instructions here, before the invoice
@@ -137,7 +137,7 @@
 
   <p class="text-sm text-gray-500 mb-6">
     Just three fields. We&rsquo;ll fill in today&rsquo;s date, a 30-day due date, and the next invoice number for you. Need line items, tax, or notes?
-    <a href="/invoices/new" class="text-brand-600 underline hover:text-brand-700" data-testid="invoice-quick-advanced-link">Use the advanced form &rarr;</a>
+    <a href="/invoices/new" class="text-brand-700 underline hover:text-brand-700" data-testid="invoice-quick-advanced-link">Use the advanced form &rarr;</a>
   </p>
 
   <% if (locals.flash) { %>
@@ -152,7 +152,7 @@
     </div>
   <% } %>
 
-  <form action="/invoices/quick" method="POST" class="bg-white rounded-2xl border border-gray-200 p-6 space-y-4" data-testid="invoice-quick-form"
+  <form action="/invoices/quick" method="POST" class="bg-surface rounded-2xl border border-gray-200 p-6 space-y-4" data-testid="invoice-quick-form"
     x-data="quickInvoiceAutosave(<%= JSON.stringify({
       client_name: initialClientName,
       client_email: initialClientEmail,
@@ -166,11 +166,11 @@
 
     <% if (showBusinessNameCapture) { %>
       <div data-testid="invoice-quick-business-name-block"
-        class="rounded-lg border border-sky-200 bg-sky-50 p-4">
-        <label class="block text-sm font-semibold text-sky-900 mb-1" for="quick-business-name">
-          💼 Your business name <span class="text-sky-700 font-normal text-xs">(appears as the sender on every invoice)</span>
+        class="rounded-lg border border-blue-200 bg-blue-50 p-4">
+        <label class="block text-sm font-semibold text-blue-900 mb-1" for="quick-business-name">
+          💼 Your business name <span class="text-blue-700 font-normal text-xs">(appears as the sender on every invoice)</span>
         </label>
-        <p class="text-xs text-sky-800 mb-2">
+        <p class="text-xs text-blue-800 mb-2">
           Without this your invoice will just say &ldquo;Your Business&rdquo; at the top &mdash; clients are less likely to pay something that doesn&rsquo;t look branded.
         </p>
         <input id="quick-business-name" type="text" name="business_name"
@@ -178,8 +178,8 @@
           data-testid="invoice-quick-business-name-input"
           placeholder="Acme Studio, or your own name"
           value="<%= initialBusinessName %>"
-          class="w-full border border-sky-200 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-sky-400 focus:border-sky-400">
-        <p class="text-xs text-sky-700 mt-2">
+          class="w-full border border-blue-200 rounded-lg px-3 py-2 text-sm bg-surface focus:outline-hidden focus:ring-2 focus:ring-blue-400 focus:border-blue-400">
+        <p class="text-xs text-blue-700 mt-2">
           Saved to your account &mdash; every invoice you share from now on will show this.
         </p>
       </div>
@@ -193,7 +193,7 @@
         <select id="quick-recent-client-picker"
           data-testid="invoice-quick-recent-clients-select"
           x-model="picked" @change="fillFromRecent()"
-          class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm bg-gray-50 focus:outline-none focus:ring-2 focus:ring-brand-500">
+          class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm bg-gray-50 focus:outline-hidden focus:ring-2 focus:ring-brand-500">
           <option value="">Quick-pick from recent&hellip;</option>
           <% recentClientsList.forEach(function(c, idx) { %>
             <option value="<%= idx %>"><%= c.client_name %><%= c.client_email ? ' · ' + c.client_email : '' %></option>
@@ -213,7 +213,7 @@
         value="<%= initialClientName %>"
         x-model="fields.client_name"
         @input.debounce.800ms="autosave()"
-        class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500">
+        class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-hidden focus:ring-2 focus:ring-brand-500">
     </div>
 
     <div>
@@ -226,7 +226,7 @@
         value="<%= initialClientEmail %>"
         x-model="fields.client_email"
         @input.debounce.800ms="autosave()"
-        class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500">
+        class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-hidden focus:ring-2 focus:ring-brand-500">
     </div>
 
     <div data-testid="invoice-quick-client-phone-block">
@@ -240,7 +240,7 @@
         value="<%= initialClientPhone %>"
         x-model="fields.client_phone"
         @input.debounce.800ms="autosave()"
-        class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500">
+        class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-hidden focus:ring-2 focus:ring-brand-500">
       <p class="text-xs text-gray-400 mt-1">Include the country code (e.g. <code>+1</code> for US/Canada) so WhatsApp can route the message.</p>
     </div>
 
@@ -252,7 +252,7 @@
         <select id="quick-recent-item-picker"
           data-testid="invoice-quick-recent-items-select"
           x-model="pickedItem" @change="fillFromRecentItem()"
-          class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm bg-gray-50 focus:outline-none focus:ring-2 focus:ring-brand-500">
+          class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm bg-gray-50 focus:outline-hidden focus:ring-2 focus:ring-brand-500">
           <option value="">Quick-pick a past item&hellip;</option>
           <% recentItemsList.forEach(function(it, idx) { %>
             <option value="<%= idx %>"><%= it.description %> · <%= currencySymbolQuick %><%= it.amount.toFixed(2) %></option>
@@ -269,7 +269,7 @@
         <select id="quick-service-preset-picker"
           data-testid="invoice-quick-service-presets-select"
           x-model="pickedPreset" @change="fillFromServicePreset()"
-          class="w-full border border-amber-200 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-amber-400 focus:border-amber-400">
+          class="w-full border border-amber-200 rounded-lg px-3 py-2 text-sm bg-surface focus:outline-hidden focus:ring-2 focus:ring-amber-400 focus:border-amber-400">
           <option value="">Pick a common service to pre-fill&hellip;</option>
           <% servicePresetsListQuick.forEach(function(it, idx) { %>
             <option value="<%= idx %>"><%= it.description %> · <%= currencySymbolQuick %><%= it.amount.toFixed(2) %></option>
@@ -288,7 +288,7 @@
         value="<%= initialDescription %>"
         x-model="fields.description"
         @input.debounce.800ms="autosave()"
-        class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500">
+        class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-hidden focus:ring-2 focus:ring-brand-500">
       <p class="text-xs text-gray-400 mt-1">A single line. Add more line items later by editing the invoice.</p>
     </div>
 
@@ -303,7 +303,7 @@
           value="<%= initialAmount %>"
           x-model="fields.amount"
           @input.debounce.800ms="autosave()"
-          class="flex-1 border border-gray-300 rounded-r-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500">
+          class="flex-1 border border-gray-300 rounded-r-lg px-3 py-2 text-sm focus:outline-hidden focus:ring-2 focus:ring-brand-500">
       </div>
     </div>
 
@@ -320,7 +320,7 @@
           rows="3" maxlength="2000"
           data-testid="invoice-quick-payment-instructions-input"
           placeholder="Venmo @yourhandle&#10;Zelle: you@bank.com&#10;Bank: Chase, routing 021000021, acct 1234567890"
-          class="w-full border border-amber-200 rounded-lg px-3 py-2 text-sm font-mono bg-white focus:outline-none focus:ring-2 focus:ring-amber-400 focus:border-amber-400"><%= initialPaymentInstructions %></textarea>
+          class="w-full border border-amber-200 rounded-lg px-3 py-2 text-sm font-mono bg-surface focus:outline-hidden focus:ring-2 focus:ring-amber-400 focus:border-amber-400"><%= initialPaymentInstructions %></textarea>
         <p class="text-xs text-amber-700 mt-2">
           Saved to your account — every invoice you share from now on will show these.
         </p>
@@ -344,7 +344,7 @@
             :disabled="!fields.client_email || !fields.client_email.trim()"
             :class="!fields.client_email || !fields.client_email.trim()
               ? 'bg-brand-300 text-white cursor-not-allowed'
-              : 'bg-brand-600 text-white hover:bg-brand-700'"
+              : 'bg-brand-600 text-white hover:bg-brand-600/90'"
             class="font-semibold px-6 py-3 rounded-xl transition">
             <span x-show="!fields.client_email || !fields.client_email.trim()">Add client email to send &darr;</span>
             <span x-show="fields.client_email && fields.client_email.trim()" x-cloak>📧 Create &amp; email to client &rarr;</span>
@@ -362,21 +362,21 @@
             data-action="create_and_mailto"
             x-show="fields.client_email && fields.client_email.trim()"
             x-cloak
-            class="bg-brand-600 text-white font-semibold px-6 py-3 rounded-xl hover:bg-brand-700 transition">
+            class="bg-brand-600 text-white font-semibold px-6 py-3 rounded-xl hover:bg-brand-600/90 transition">
             &#128231; Create &amp; open Email &rarr;
           </button>
           <button type="submit"
             name="action" value="create_and_sms"
             data-testid="invoice-quick-submit-sms"
             data-action="create_and_sms"
-            class="bg-brand-600 text-white font-semibold px-6 py-3 rounded-xl hover:bg-brand-700 transition">
+            class="bg-brand-600 text-white font-semibold px-6 py-3 rounded-xl hover:bg-brand-600/90 transition">
             &#128172; Create &amp; open SMS &rarr;
           </button>
           <button type="submit"
             name="action" value="create_and_whatsapp"
             data-testid="invoice-quick-submit"
             data-action="create_and_whatsapp"
-            class="bg-brand-600 text-white font-semibold px-6 py-3 rounded-xl hover:bg-brand-700 transition">
+            class="bg-brand-600 text-white font-semibold px-6 py-3 rounded-xl hover:bg-brand-600/90 transition">
             &#128241; Create &amp; open WhatsApp &rarr;
           </button>
         <% } %>

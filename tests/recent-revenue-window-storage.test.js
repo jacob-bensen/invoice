@@ -34,6 +34,7 @@ const ejs = require('ejs');
 
 const dashboardTplPath = path.join(__dirname, '..', 'views', 'dashboard.ejs');
 const dashboardTpl = fs.readFileSync(dashboardTplPath, 'utf8');
+const revenueTpl = fs.readFileSync(path.join(__dirname, '..', 'views/partials/dashboard/revenue.ejs'), 'utf8');
 
 const tests = [];
 function test(name, fn) { tests.push({ name, fn }); }
@@ -126,7 +127,7 @@ function extractFactorySource(tpl) {
 }
 
 function makeStubbedFactory({ storage = {}, throwOnGet = false, throwOnSet = false, noLocalStorage = false, fetchImpl }) {
-  const factorySource = extractFactorySource(dashboardTpl);
+  const factorySource = extractFactorySource(revenueTpl);
   // Build a sandbox. localStorage is exposed as a global; fetch is exposed
   // as a global. The function definition is executed; we then return the
   // factory itself for the caller to invoke with an `initial` arg.

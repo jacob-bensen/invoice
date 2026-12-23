@@ -1,0 +1,60 @@
+<%
+  // A draft waiting to be sent. Used for both the fresh and the stale draft
+  // prompt; `prefix` is the data-testid prefix.
+  const t = (name) => prefix + '-' + name;
+  const fresh = prefix === 'fresh-draft';
+  const hours = draft.hoursOld;
+  const age = hours >= 48 ? Math.floor(hours / 24) + ' days' : hours + '+ hours';
+%>
+<div
+  data-testid="<%= t('prompt') %>" class="attn print:hidden"
+  data-invoice-id="<%= draft.id %>"
+  <% if (fresh) { %>data-age-minutes="<%= draft.ageMinutes %>"<% } else { %>data-hours-old="<%= draft.hoursOld %>"<% } %>
+  data-direct-email="<%= draft.directEmail ? 'true' : 'false' %>"
+  role="region"
+  aria-label="<%= fresh ? 'You created an invoice — send it to your client' : 'Draft invoice waiting to be sent' %>"
+  x-data="{ emailSending: false, emailSent: false, emailError: '', nativeShareSupported: false, emailSendDirect() { try { this.emailSending = true; this.emailError = ''; fetch('/invoices/<%= draft.id %>/email-client', { method: 'POST', headers: { 'X-CSRF-Token': '<%= locals.csrfToken || '' %>', 'Accept': 'application/json' } }).then(r => r.json().then(d => ({ ok: r.ok, status: r.status, data: d }))).then(res => { if (res.ok && res.data && res.data.ok) { this.emailSending = false; this.emailSent = true; setTimeout(() => { try { window.location.reload(); } catch (e) {} }, 1200); } else { this.emailSending = false; this.emailError = (res.data && res.data.error) || 'send_failed'; } }).catch(() => { this.emailSending = false; this.emailError = 'network_error'; }); } catch (e) { this.emailSending = false; this.emailError = 'js_error'; } } }"
+  x-init="(() => { try { if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') { nativeShareSupported = true; } } catch (e) {} })()"
+>
+  <span class="attn-icon bg-gray-100 text-gray-700"><%- include('../icon', { name: 'pencil' }) %></span>
+  <div class="attn-text">
+    <p class="attn-title">
+      <% if (draft.clientName) { %>Send <strong data-testid="<%= t('client-name') %>"><%= draft.clientName %></strong> their invoice<% } else { %>Send your invoice to your client<% } %>
+    </p>
+    <p class="attn-detail">
+      <a href="/invoices/<%= draft.id %>" class="attn-link" data-testid="<%= t(fresh ? 'open-link' : 'view-link') %>"><span data-testid="<%= t('invoice-number') %>"><%= draft.invoiceNumber %></span></a>
+      (<%= sym %><span data-testid="<%= t('total') %>"><%= draft.total.toFixed(2) %></span>)
+      <% if (fresh) { %>is a draft. Your client can't see it yet.<% } else { %>has been a draft for <%= age %>. Your client can't see it yet.<% } %>
+    </p>
+    <p x-show="emailError" x-cloak x-text="emailError === 'no_client_email' ? 'Add a client email on this invoice first.' : emailError === 'not_configured' ? 'Email delivery is not configured yet — use another channel below.' : 'Could not send — try another channel below.'"
+      data-testid="<%= t('direct-email-error') %>" class="mt-1 text-sm text-red-700" role="status"></p>
+    <% if (draft.shareIntents && draft.shareIntents.url) { %>
+      <div class="channels" data-testid="<%= t('share-intents') %>">
+        <%- include('../share-buttons', { tid: (c) => t('share-' + c), invoiceId: draft.id, intents: draft.shareIntents, shareUrl: draft.shareIntents.url, native: true }) %>
+      </div>
+    <% } %>
+  </div>
+  <div class="attn-actions">
+    <% if (draft.directEmail) { %>
+      <div data-testid="<%= t('direct-email-row') %>">
+        <button type="button" class="btn btn-primary"
+          data-testid="<%= t('direct-email') %>"
+          x-bind:disabled="emailSending || emailSent"
+          @click="emailSendDirect()"
+          title="Send by email to <%= draft.clientEmail %>">
+          <%- include('../icon', { name: 'send' }) %>
+          <span x-show="!emailSending && !emailSent">Send by email<span class="sr-only"> to <%= draft.clientEmail %></span></span>
+          <span x-show="emailSending" x-cloak>Sending&hellip;</span>
+          <span x-show="emailSent" x-cloak>&check; Sent to <%= draft.clientEmail %></span>
+        </button>
+      </div>
+    <% } else { %>
+      <a href="/invoices/<%= draft.id %>" class="btn btn-primary">Open &amp; send</a>
+    <% } %>
+    <form action="/invoices/<%= draft.id %>/status" method="POST">
+      <input type="hidden" name="_csrf" value="<%= locals.csrfToken || '' %>">
+      <input type="hidden" name="status" value="sent">
+      <button type="submit" class="btn btn-secondary" data-testid="<%= t('mark-sent') %>">Mark as sent</button>
+    </form>
+  </div>
+</div>

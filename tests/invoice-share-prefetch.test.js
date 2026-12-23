@@ -386,7 +386,7 @@ async function testViewXInitHydratesFromDataset() {
   // try/catch around the parse so a malformed payload never crashes the
   // scope (defence in depth — the server-generated JSON is trusted but
   // the wrapping survives the worst case).
-  assert.ok(/x-init="try \{[\s\S]*?\} catch \(e\) \{\}"/.test(html),
+  assert.ok(/x-init="\(function \(\) \{ try \{[\s\S]*?\} catch \(e\) \{\} \}\)\(\)"/.test(html),
     'x-init wraps the hydration in try/catch so a bad payload never crashes the scope');
 }
 

@@ -448,10 +448,8 @@ function testDashboardSurfacesViewCountWhenMultiple() {
     'multi-view badge text must surface the count');
 }
 
-function testDashboardBadgeAlsoRendersOnPaidStatus() {
-  // A "paid" invoice with view stamps is the most-rewarding case for the
-  // freelancer — both they and the client saw the path through. Don't gate
-  // the badge on status; gate only on the presence of a view stamp.
+function testDashboardBadgeDroppedOncePaid() {
+  // Once an invoice is paid, whether the client opened it no longer matters.
   const now = new Date();
   const html = renderDashboard({
     invoices: [makeInvoiceRow({
@@ -461,8 +459,8 @@ function testDashboardBadgeAlsoRendersOnPaidStatus() {
       view_count: 2
     })]
   });
-  assert.ok(html.includes('data-testid="client-viewed-15"'),
-    'paid invoices with a view stamp also surface the badge');
+  assert.ok(!html.includes('data-testid="client-viewed-15"'),
+    'paid invoices drop the viewed note');
 }
 
 // ---------- Schema sanity ------------------------------------------------
@@ -500,7 +498,7 @@ async function run() {
     ['dashboard.ejs: no badge when never viewed', testDashboardSuppressesViewedBadgeForUnviewed],
     ['dashboard.ejs: no badge on seed invoice', testDashboardSuppressesViewedBadgeForSeedInvoice],
     ['dashboard.ejs: multi-view surfaces count', testDashboardSurfacesViewCountWhenMultiple],
-    ['dashboard.ejs: badge renders on paid status too', testDashboardBadgeAlsoRendersOnPaidStatus],
+    ['dashboard.ejs: badge renders on paid status too', testDashboardBadgeDroppedOncePaid],
     ['schema.sql: idempotent migrations present', testSchemaContainsIdempotentMigrations]
   ];
   let failed = 0;

@@ -219,7 +219,7 @@ test('view: multiple non-draft rows each get their own Duplicate form; drafts an
 
 test('view: button copy names the action for accessibility (label + title tooltip)', () => {
   const html = renderDashboard({ invoices: [tableRow({ id: 71, status: 'sent' })] });
-  const button = html.match(/<button\s[^>]*data-testid="table-duplicate-71"[^>]*>[\s\S]{0,300}<\/button>/);
+  const button = html.match(/<button\s[^>]*data-testid="table-duplicate-71"[^>]*>[\s\S]{0,700}?<\/button>/);
   assert.ok(button, 'duplicate button located in markup');
   assert.match(button[0], /Duplicate/, 'visible label reads Duplicate');
   assert.match(button[0], /title="[^"]*fresh draft/i, 'tooltip explains the outcome');

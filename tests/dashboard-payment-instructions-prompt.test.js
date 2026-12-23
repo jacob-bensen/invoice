@@ -341,7 +341,7 @@ test('view: plural copy when unpaidCount > 1', () => {
   const html = renderDashboard({ paymentInstructionsPrompt: { unpaidCount: 3 } });
   assert.match(html, /<strong[^>]*data-testid="dashboard-payment-instructions-unpaid-count"[^>]*>3<\/strong> unpaid invoices/,
     'plural form names the actual count');
-  assert.doesNotMatch(html, /1 unpaid invoice/,
+  assert.doesNotMatch(html, /<strong>1 unpaid invoice/,
     'singular branch must not also fire on plural counts');
 });
 

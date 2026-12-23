@@ -1,0 +1,63 @@
+  <% if (locals.days_left_in_trial && days_left_in_trial > 0) { %>
+    <% const trialLastDay = days_left_in_trial === 1; %>
+    <% const trialEndsIso = (user && user.trial_ends_at) ? new Date(user.trial_ends_at).toISOString() : ''; %>
+    <div
+      x-data="{ dismissed: false, hoursRemaining: '', tickHoursRemaining() { const ends = this.$el.dataset.trialEndsAt; if (!ends) { this.hoursRemaining = ''; return; } const ms = new Date(ends).getTime() - Date.now(); if (!isFinite(ms) || ms <= 0) { this.hoursRemaining = ''; return; } const totalMinutes = Math.floor(ms / 60000); const h = Math.floor(totalMinutes / 60); const m = totalMinutes % 60; this.hoursRemaining = h > 0 ? (h + 'h ' + m + 'm') : (m + 'm'); } }"
+      x-init="tickHoursRemaining(); setInterval(() => tickHoursRemaining(), 60000)"
+      data-trial-ends-at="<%= trialEndsIso %>"
+      x-show="!dismissed"
+      x-cloak
+      data-testid="trial-banner"
+      data-trial-urgent="<%= trialLastDay ? 'true' : 'false' %>"
+      class="notice <%= trialLastDay ? 'notice-red' : 'notice-brand' %>"
+      role="<%= trialLastDay ? 'alert' : 'status' %>"
+    >
+      <%- include('../icon', { name: 'clock', cls: 'mt-0.5' }) %>
+      <div class="flex-1 text-sm">
+        <p class="font-semibold">
+          <% if (trialLastDay) { %>
+            Last day of your Pro trial — add a card before midnight to keep Pro features.
+          <% } else { %>
+            You're on a Pro trial — <%= days_left_in_trial %> days left.
+          <% } %>
+        </p>
+        <p class="mt-0.5">
+          <% if (trialLastDay) { %>
+            Without a card on file, payment links and reminders pause when your trial ends.
+          <% } else { %>
+            Add a payment method to keep Pro features when your trial ends. No charge today.
+          <% } %>
+        </p>
+        <% if (trialLastDay) { %>
+          <p class="mt-2" data-testid="trial-urgent-hours-remaining" x-show="hoursRemaining" x-cloak>
+            <span class="inline-flex items-center gap-1.5 text-red-800 text-xs font-semibold">
+              Trial ends in <span data-testid="trial-urgent-hours-remaining-value" x-text="hoursRemaining"></span>
+            </span>
+          </p>
+          <p class="mt-2" data-testid="trial-urgent-annual-pill">
+            <span class="inline-flex items-center gap-1.5 font-semibold">
+              Lock in $99/year &mdash; 3 months free
+            </span>
+          </p>
+          <% if (locals.socialProof) { %>
+            <p class="mt-2" data-testid="trial-urgent-social-proof">
+              <span class="inline-flex items-center gap-1.5 ">
+                <% if (socialProof.count) { %>
+                  Join <span data-testid="trial-urgent-social-proof-count"><%= socialProof.count.toLocaleString('en-US') %></span> freelancers on Pro
+                <% } else { %>
+                  <span data-testid="trial-urgent-social-proof-fallback"><%= socialProof.fallback %></span>
+                <% } %>
+              </span>
+            </p>
+          <% } %>
+        <% } %>
+        <form action="/billing/portal" method="POST" class="mt-3">
+          <input type="hidden" name="_csrf" value="<%= locals.csrfToken || '' %>">
+          <button type="submit" class="btn btn-primary">
+            Add payment method
+          </button>
+        </form>
+      </div>
+      <button type="button" @click="dismissed = true" class="-m-1.5 rounded-md p-1.5 opacity-70 transition hover:opacity-100" aria-label="Dismiss"><%- include('../icon', { name: 'close' }) %></button>
+    </div>
+  <% } %>

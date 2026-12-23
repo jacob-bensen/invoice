@@ -1,0 +1,31 @@
+  <% if (locals.invoiceLimitProgress) { %>
+    <div
+      data-testid="invoice-limit-progress"
+      data-used="<%= invoiceLimitProgress.used %>"
+      data-max="<%= invoiceLimitProgress.max %>"
+      class="mb-6 card px-5 py-4 print:hidden"
+      role="region"
+      aria-label="Free plan invoice usage"
+    >
+      <div class="flex items-center justify-between gap-3 mb-2">
+        <p class="text-sm text-gray-700">
+          <strong><%= invoiceLimitProgress.used %> of <%= invoiceLimitProgress.max %></strong> free invoices used
+          <% if (invoiceLimitProgress.atLimit) { %>
+            &mdash; you've hit the limit.
+          <% } else if (invoiceLimitProgress.nearLimit) { %>
+            &mdash; <%= invoiceLimitProgress.remaining %> left this plan.
+          <% } %>
+        </p>
+        <a
+          href="/billing/upgrade"
+          class="text-sm font-semibold text-brand-700 hover:underline whitespace-nowrap"
+        >Upgrade</a>
+      </div>
+      <div class="bg-gray-100 rounded-full h-2 overflow-hidden" aria-hidden="true">
+        <div
+          class="<%= invoiceLimitProgress.atLimit || invoiceLimitProgress.nearLimit ? 'bg-amber-500' : 'bg-brand-600' %> h-2 rounded-full transition-all"
+          style="width: <%= invoiceLimitProgress.percent %>%"
+        ></div>
+      </div>
+    </div>
+  <% } %>

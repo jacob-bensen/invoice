@@ -1,0 +1,117 @@
+<%
+  // Everything on the dashboard that wants the user to act, as one list.
+  // Each prompt is built (and suppressed against the others) in
+  // routes/invoices.js; this only renders whichever ones are present.
+  const L = locals;
+  const count = [L.pendingQuickInvoice, L.paymentInstructionsPrompt, L.freshDraftPrompt, L.staleDraftPrompt, L.paymentClaimPrompt,
+    L.recentViewPrompt, L.clientViewedFollowupPrompt, L.sentNotViewedPrompt, L.overduePrompt, L.repeatClientPrompt].filter(Boolean).length;
+%>
+<% if (count) { %>
+<section class="card mb-8 print:hidden" aria-labelledby="attention-heading">
+  <h2 id="attention-heading" class="flex items-center gap-2 border-b border-gray-200 px-5 py-3.5 text-sm font-semibold text-gray-900">
+    Needs attention <span class="num rounded-full bg-gray-100 px-2 py-0.5 text-xs text-gray-700"><%= count %></span>
+  </h2>
+  <div class="divide-y divide-gray-200">
+
+  <% if (L.pendingQuickInvoice) { const d = L.pendingQuickInvoice; %>
+    <div data-testid="pending-quick-invoice-banner" class="attn print:hidden" role="region" aria-label="Continue your draft invoice">
+      <span class="attn-icon bg-gray-100 text-gray-700"><%- include('../icon', { name: 'pencil' }) %></span>
+      <div class="attn-text">
+        <p class="attn-title">Pick up your draft invoice<% if (d.clientName) { %> for <span data-testid="pending-quick-invoice-client"><%= d.clientName %></span><% } %></p>
+        <p class="attn-detail">
+          <% if (d.description) { %>
+            <span data-testid="pending-quick-invoice-description"><%= d.description %></span><% if (d.amount) { %> &middot; <%= sym %><span data-testid="pending-quick-invoice-amount"><%= d.amount %></span><% } %>
+          <% } else if (d.amount) { %>
+            <%= sym %><span data-testid="pending-quick-invoice-amount"><%= d.amount %></span>
+          <% } else { %>
+            You started an invoice but didn't finish it.
+          <% } %>
+        </p>
+      </div>
+      <div class="attn-actions"><a href="/invoices/quick" data-testid="pending-quick-invoice-cta" class="btn btn-primary">Continue invoice</a></div>
+    </div>
+  <% } %>
+
+  <% if (L.paymentInstructionsPrompt) { const n = L.paymentInstructionsPrompt.unpaidCount; %>
+    <form action="/billing/payment-instructions" method="POST"
+      data-testid="dashboard-payment-instructions-prompt" class="attn print:hidden" data-unpaid-count="<%= n %>">
+      <input type="hidden" name="_csrf" value="<%= L.csrfToken || '' %>">
+      <input type="hidden" name="return_to" value="/invoices" data-testid="dashboard-payment-instructions-return-to">
+      <span class="attn-icon bg-amber-50 text-amber-700"><%- include('../icon', { name: 'card' }) %></span>
+      <div class="attn-text">
+        <p class="attn-title">Tell your clients how to pay you</p>
+        <p class="attn-detail">
+          <% if (n === 1) { %>You have <strong>1 unpaid invoice</strong>, but its link<% } else { %>You have <strong data-testid="dashboard-payment-instructions-unpaid-count"><%= n %></strong> unpaid invoices, but their links<% } %>
+          don't show a way to pay yet. This also updates every link you've already sent.
+        </p>
+        <label class="sr-only" for="dash-pay-instructions">Payment instructions</label>
+        <textarea id="dash-pay-instructions" name="payment_instructions" rows="3" maxlength="2000" required
+          data-testid="dashboard-payment-instructions-input"
+          placeholder="Venmo @yourhandle&#10;Zelle: you@bank.com&#10;Bank: Chase, routing 021000021, acct 1234567890"
+          class="mt-3 w-full max-w-xl rounded-lg px-3 py-2 text-sm"></textarea>
+      </div>
+      <div class="attn-actions"><button type="submit" data-testid="dashboard-payment-instructions-submit" class="btn btn-primary">Save payment instructions</button></div>
+    </form>
+  <% } %>
+
+  <% if (L.freshDraftPrompt) { %><%- include('draft-prompt', { prefix: 'fresh-draft', draft: L.freshDraftPrompt, sym }) %><% } %>
+  <% if (L.staleDraftPrompt) { %><%- include('draft-prompt', { prefix: 'stale-draft', draft: L.staleDraftPrompt, sym }) %><% } %>
+
+  <% if (L.paymentClaimPrompt) { const c = L.paymentClaimPrompt; %>
+    <div
+      data-testid="payment-claim-prompt" class="attn print:hidden"
+      data-invoice-id="<%= c.id %>" data-claim-method="<%= c.method %>" data-hours-ago="<%= c.hoursAgo %>"
+      role="region" aria-label="Client reports they sent payment — confirm and mark paid">
+      <span class="attn-icon bg-green-50 text-green-700"><%- include('../icon', { name: 'check' }) %></span>
+      <div class="attn-text">
+        <p class="attn-title"><% if (c.clientName) { %><strong data-testid="payment-claim-client-name"><%= c.clientName %></strong> says<% } else { %>Your client says<% } %> they sent payment</p>
+        <p class="attn-detail">
+          <a href="/invoices/<%= c.id %>" class="attn-link" data-testid="payment-claim-open-invoice"><span data-testid="payment-claim-invoice-number"><%= c.invoiceNumber %></span></a>
+          (<%= sym %><span data-testid="payment-claim-total"><%= c.total.toFixed(2) %></span>)
+          via <strong data-testid="payment-claim-method-label"><%= c.methodLabel %></strong><% if (c.reference) { %>,
+            ref: <span data-testid="payment-claim-reference"><%= c.reference %></span><% } %>.
+          Check that the money arrived, then confirm.
+        </p>
+        <% if (c.note) { %>
+          <p class="attn-detail" data-testid="payment-claim-note-line">&ldquo;<span data-testid="payment-claim-note"><%= c.note %></span>&rdquo;</p>
+        <% } %>
+      </div>
+      <div class="attn-actions">
+        <form action="/invoices/<%= c.id %>/status" method="POST">
+          <input type="hidden" name="_csrf" value="<%= L.csrfToken || '' %>">
+          <input type="hidden" name="status" value="paid">
+          <button type="submit" data-testid="payment-claim-mark-paid" class="btn btn-primary">Confirm &amp; mark paid</button>
+        </form>
+      </div>
+    </div>
+  <% } %>
+
+  <% if (L.recentViewPrompt) { %><%- include('unpaid-prompt', { prefix: 'recent-view', p: L.recentViewPrompt, sym }) %><% } %>
+  <% if (L.clientViewedFollowupPrompt) { %><%- include('unpaid-prompt', { prefix: 'client-viewed-followup', p: L.clientViewedFollowupPrompt, sym }) %><% } %>
+  <% if (L.sentNotViewedPrompt) { %><%- include('unpaid-prompt', { prefix: 'sent-not-viewed', p: L.sentNotViewedPrompt, sym }) %><% } %>
+  <% if (L.overduePrompt) { %><%- include('unpaid-prompt', { prefix: 'overdue', p: L.overduePrompt, sym }) %><% } %>
+
+  <% if (L.repeatClientPrompt) { const r = L.repeatClientPrompt; %>
+    <div data-testid="repeat-client-prompt" class="attn print:hidden" data-source-id="<%= r.sourceId %>" data-days-ago="<%= r.daysAgo %>"
+      role="region" aria-label="Send the next invoice to a recently paid client">
+      <span class="attn-icon bg-green-50 text-green-700"><%- include('../icon', { name: 'repeat' }) %></span>
+      <div class="attn-text">
+        <p class="attn-title"><strong data-testid="repeat-client-name"><%= r.clientName %></strong> just paid. Bill them again?</p>
+        <p class="attn-detail">
+          <span data-testid="repeat-client-invoice-number"><%= r.invoiceNumber %></span>
+          (<%= sym %><span data-testid="repeat-client-total"><%= r.total.toFixed(2) %></span>) was paid
+          <% if (r.daysAgo === 0) { %><span data-testid="repeat-client-days-ago">today</span>.<% } else { %><span data-testid="repeat-client-days-ago"><%= r.daysAgo %></span> day<% if (r.daysAgo !== 1) { %>s<% } %> ago.<% } %>
+          We'll copy the items into a new draft.
+        </p>
+      </div>
+      <div class="attn-actions">
+        <form action="/invoices/<%= r.sourceId %>/duplicate" method="POST">
+          <input type="hidden" name="_csrf" value="<%= L.csrfToken || '' %>">
+          <button type="submit" data-testid="repeat-client-cta" class="btn btn-secondary">New draft<span class="sr-only"> for <%= r.clientName %></span></button>
+        </form>
+      </div>
+    </div>
+  <% } %>
+  </div>
+</section>
+<% } %>

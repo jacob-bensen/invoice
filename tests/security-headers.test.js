@@ -81,23 +81,13 @@ async function testPoweredByHidden() {
     'X-Powered-By must not be sent (information disclosure)');
 }
 
-async function testCspAllowsTailwindCdn() {
+async function testCspAllowsNoThirdPartyScripts() {
   const app = buildApp();
   const res = await request(app, 'GET', '/');
   const csp = res.headers['content-security-policy'] || '';
   assert.ok(csp.length > 0, 'CSP header must be present');
-  assert.ok(/script-src[^;]*cdn\.tailwindcss\.com/.test(csp),
-    'CSP script-src must allow https://cdn.tailwindcss.com (Tailwind Play CDN)');
-  assert.ok(/style-src[^;]*cdn\.tailwindcss\.com/.test(csp),
-    'CSP style-src must allow https://cdn.tailwindcss.com (Tailwind injects style tags at runtime)');
-}
-
-async function testCspAllowsJsdelivrAlpine() {
-  const app = buildApp();
-  const res = await request(app, 'GET', '/');
-  const csp = res.headers['content-security-policy'] || '';
-  assert.ok(/script-src[^;]*cdn\.jsdelivr\.net/.test(csp),
-    'CSP script-src must allow https://cdn.jsdelivr.net (Alpine.js CDN)');
+  const scriptSrc = csp.match(/script-src([^;]*)/)[1];
+  assert.ok(!/https?:|\./.test(scriptSrc), 'scripts are served from this origin only');
 }
 
 async function testCspAllowsInlineForAlpineDirectives() {
@@ -178,8 +168,7 @@ async function run() {
     ['Common helmet headers (nosniff, referrer-policy, dns-prefetch, download-options)', testCommonHeaders],
     ['Clickjacking protection (X-Frame-Options + CSP frame-ancestors)', testFrameProtection],
     ['X-Powered-By is hidden', testPoweredByHidden],
-    ['CSP allows Tailwind CDN for script-src and style-src', testCspAllowsTailwindCdn],
-    ['CSP allows jsdelivr (Alpine.js)', testCspAllowsJsdelivrAlpine],
+    ['CSP allows no third-party script hosts', testCspAllowsNoThirdPartyScripts],
     ["CSP includes 'unsafe-inline' for inline Alpine handlers", testCspAllowsInlineForAlpineDirectives],
     ['CSP locks default-src/object-src/base-uri', testCspDefaultSrcAndObject],
     ['HSTS only set in production', testHstsOnlyInProduction],

@@ -1,0 +1,259 @@
+@import "tailwindcss";
+@plugin "@tailwindcss/forms";
+@source "../views";
+@source "../lib";
+@source "../routes";
+
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+@font-face {
+  font-family: "Geist";
+  src: url("/assets/geist.woff2") format("woff2");
+  font-weight: 100 900;
+  font-display: swap;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Geist";
+  src: url("/assets/geist-ext.woff2") format("woff2");
+  font-weight: 100 900;
+  font-display: swap;
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1E00-1E9F, U+1EF2-1EFF, U+20A0-20AB, U+20AD-20C0, U+2C60-2C7F, U+A720-A7FF;
+}
+
+/*
+ * Colour contract, which is what makes the dark theme work without dark:
+ * variants on every element:
+ *   50-300   tints and hairlines   (dark theme: dark tints)
+ *   500-600  solid fills under white text   (same in both themes)
+ *   700-900  text on a tint or surface      (dark theme: light text)
+ * So text uses 700+, never 600, and hover states of solid fills use opacity.
+ */
+@theme {
+  --font-sans: "Geist", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+
+  --color-canvas: #f7f7f4;
+  --color-surface: #ffffff;
+
+  --color-brand-50: #eef8f3;
+  --color-brand-100: #d9efe4;
+  --color-brand-200: #b5dfcb;
+  --color-brand-300: #84c8a9;
+  --color-brand-400: #4dab84;
+  --color-brand-500: #238a65;
+  --color-brand-600: #0f6d4f;
+  --color-brand-700: #0d5a42;
+  --color-brand-800: #0c4636;
+  --color-brand-900: #0a3529;
+
+  --color-gray-50: #f7f7f4;
+  --color-gray-100: #efefeb;
+  --color-gray-200: #e4e4de;
+  --color-gray-300: #d0d0c8;
+  --color-gray-400: #73736b;
+  --color-gray-500: #63635c;
+  --color-gray-600: #4d4d47;
+  --color-gray-700: #3a3a35;
+  --color-gray-800: #272724;
+  --color-gray-900: #161614;
+
+  --shadow-card: 0 1px 2px rgb(22 22 20 / 0.04), 0 1px 1px rgb(22 22 20 / 0.03);
+  --shadow-pop: 0 12px 32px -8px rgb(22 22 20 / 0.18), 0 2px 6px rgb(22 22 20 / 0.06);
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+  --color-canvas: #121311;
+  --color-surface: #1b1c1a;
+
+  --color-gray-50: #222320;
+  --color-gray-100: #282926;
+  --color-gray-200: #333430;
+  --color-gray-300: #474842;
+  --color-gray-400: #94958c;
+  --color-gray-500: #a4a59c;
+  --color-gray-600: #babbb2;
+  --color-gray-700: #d0d1c9;
+  --color-gray-800: #e4e5de;
+  --color-gray-900: #f3f4ee;
+
+  --color-brand-50: #14261f;
+  --color-brand-100: #193329;
+  --color-brand-200: #22493a;
+  --color-brand-300: #2f6650;
+  --color-brand-700: #7fd0ae;
+  --color-brand-800: #a4e0c6;
+  --color-brand-900: #c6eedc;
+
+  --color-green-50: #14261c;
+  --color-green-100: #193425;
+  --color-green-200: #234a34;
+  --color-green-300: #2f6446;
+  --color-green-700: #7fd6a0;
+  --color-green-800: #a3e4bb;
+  --color-green-900: #c5f0d4;
+
+  --color-amber-50: #2a2212;
+  --color-amber-100: #392d15;
+  --color-amber-200: #51401c;
+  --color-amber-300: #6d5625;
+  --color-amber-700: #eec069;
+  --color-amber-800: #f3d08d;
+  --color-amber-900: #f8e1b5;
+
+  --color-red-50: #2c1816;
+  --color-red-100: #3c1f1c;
+  --color-red-200: #562b27;
+  --color-red-300: #733a34;
+  --color-red-700: #f3a097;
+  --color-red-800: #f7bab3;
+  --color-red-900: #fbd4cf;
+
+  --color-blue-50: #16202c;
+  --color-blue-100: #1b2b3d;
+  --color-blue-200: #263f5a;
+  --color-blue-300: #345678;
+  --color-blue-700: #93c0ee;
+  --color-blue-800: #b0d1f3;
+  --color-blue-900: #cde2f8;
+
+  --shadow-card: none;
+  --shadow-pop: 0 12px 32px -8px rgb(0 0 0 / 0.6);
+}
+
+@layer base {
+  html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; }
+  body { font-feature-settings: "ss01", "cv11"; }
+  h1, h2, h3 { letter-spacing: -0.015em; text-wrap: balance; }
+  h1 { letter-spacing: -0.025em; }
+  button, summary, [role="button"] { cursor: pointer; }
+  button:disabled { cursor: not-allowed; }
+  *, ::before, ::after { border-color: var(--color-gray-200); }
+  [x-cloak] { display: none !important; }
+
+  :where(a, button, summary, [tabindex]):focus-visible {
+    outline: 2px solid var(--color-brand-500);
+    outline-offset: 2px;
+  }
+
+  [type="text"], [type="email"], [type="url"], [type="password"], [type="number"],
+  [type="date"], [type="search"], [type="tel"], input:where(:not([type])), textarea, select {
+    background-color: var(--color-surface);
+    color: var(--color-gray-900);
+    border-color: var(--color-gray-300);
+  }
+  ::placeholder { color: var(--color-gray-400); opacity: 1; }
+  [type="checkbox"], [type="radio"] { color: var(--color-brand-600); }
+  [data-theme="dark"] [type="checkbox"]:not(:checked) { background-color: var(--color-gray-100); }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, ::before, ::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+  }
+}
+
+@layer components {
+  .btn {
+    @apply inline-flex min-h-10 items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold whitespace-nowrap transition;
+  }
+  .btn-primary { @apply bg-brand-600 text-white hover:bg-brand-600/90; }
+  .btn-secondary { @apply border border-gray-300 bg-surface text-gray-800 hover:bg-gray-50; }
+  .btn-ghost { @apply text-gray-600 hover:bg-gray-100 hover:text-gray-900; }
+
+  .card { @apply rounded-xl border border-gray-200 bg-surface shadow-card; }
+
+  .icon { width: 1.125rem; height: 1.125rem; flex: none; }
+
+  .side-link {
+    @apply flex min-h-10 items-center gap-3 rounded-lg px-3 text-sm font-medium text-gray-600 transition hover:bg-gray-100 hover:text-gray-900;
+  }
+  .side-link[aria-current="page"] { @apply bg-gray-100 font-semibold text-gray-900; }
+
+  .tab-link { @apply flex min-h-14 flex-1 flex-col items-center justify-center gap-1 text-[11px] font-medium text-gray-500; }
+  .tab-link[aria-current="page"] { @apply text-brand-700; }
+
+  .num { font-variant-numeric: tabular-nums; }
+
+  .status { @apply inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-xs font-medium whitespace-nowrap; }
+  .status::before { content: ""; width: 0.375rem; height: 0.375rem; border-radius: 99px; background: currentColor; }
+  .status-draft { @apply bg-gray-100 text-gray-600; }
+  .status-sent { @apply bg-blue-50 text-blue-700; }
+  .status-paid { @apply bg-green-50 text-green-700; }
+  .status-overdue { @apply bg-red-50 text-red-700; }
+}
+
+/* Signed-in layout: fixed sidebar on desktop, bottom tab bar on phones. */
+@media screen {
+  body.app { padding-bottom: 4.5rem; }
+  @media (width >= 64rem) {
+    body.app { padding-left: 15.5rem; padding-bottom: 0; }
+  }
+}
+
+@media print {
+  body { background: #fff !important; }
+}
+
+@layer components {
+  .notice { @apply mb-6 flex items-start gap-3 rounded-xl border border-brand-200 bg-brand-50 px-5 py-4 text-sm text-brand-900; }
+  .notice-red { @apply border-red-200 bg-red-50 text-red-900; }
+
+  .stat { @apply px-5 py-4; }
+  .stat dt { @apply text-sm text-gray-600; }
+  .stat dd.num { @apply mt-1 text-2xl font-semibold tracking-tight text-gray-900; }
+  .stat-note { @apply mt-0.5 text-sm text-gray-600; }
+
+  .chart { @apply flex h-52 pb-6; }
+  .chart-axis { @apply relative w-11 flex-none text-xs text-gray-600; }
+  .chart-axis span { @apply absolute translate-y-1/2; }
+  .chart-plot { @apply relative flex flex-1 items-end border-b border-gray-300; }
+  .chart-grid { @apply absolute inset-x-0 border-t border-gray-200; }
+  .chart-col { @apply relative flex h-full flex-1 items-end justify-center; }
+  .chart-bar { @apply w-3/5 max-w-6 rounded-t bg-brand-500 transition-opacity; }
+  .chart-plot:hover .chart-bar { opacity: 0.45; }
+  .chart-plot .chart-col:hover .chart-bar { opacity: 1; }
+  .chart-label { @apply absolute top-full mt-1.5 text-xs text-gray-600; }
+  .chart-tip { @apply pointer-events-none absolute bottom-full left-1/2 z-10 mb-1 hidden -translate-x-1/2 rounded-lg border border-gray-200 bg-surface px-3 py-2 text-xs whitespace-nowrap text-gray-600 shadow-pop; }
+  .chart-tip b { @apply block text-sm font-semibold text-gray-900; }
+  .chart-col:hover .chart-tip { display: block; }
+  .chart-col[data-edge="start"] .chart-tip { left: 0; transform: none; translate: none; }
+  .chart-col[data-edge="end"] .chart-tip { left: auto; right: 0; translate: none; }
+  @media (width < 40rem) { .chart-col:nth-of-type(even) .chart-label { display: none; } }
+
+  /* "Needs attention" rows */
+  .attn { @apply flex flex-col gap-3 px-5 py-4 sm:flex-row sm:items-start; }
+  .attn-icon { @apply hidden size-9 flex-none place-items-center rounded-lg sm:grid; }
+  .attn-text { @apply min-w-0 flex-1; }
+  .attn-title { @apply text-[15px] font-semibold text-gray-900; }
+  .attn-title strong { font-weight: inherit; }
+  .attn-detail { @apply mt-0.5 text-sm text-gray-600; }
+  .attn-link { @apply font-medium text-gray-900 underline decoration-gray-300 underline-offset-4 hover:decoration-gray-900; }
+  .attn-actions { @apply flex flex-none flex-wrap items-center gap-2; }
+
+  .channels { @apply -ml-2 mt-1.5 flex flex-wrap items-center; }
+  .channel { @apply inline-flex min-h-8 items-center gap-1.5 rounded-md px-2 text-[13px] font-medium text-gray-600 transition hover:bg-gray-100 hover:text-gray-900; }
+  .channel .icon { width: 0.9375rem; height: 0.9375rem; }
+
+  .row-action { @apply inline-flex min-h-8 items-center gap-1 rounded-md px-2 text-[13px] font-medium whitespace-nowrap text-gray-600 transition hover:bg-gray-200/70 hover:text-gray-900; }
+  .popover { @apply absolute right-0 z-20 mt-1 flex w-52 flex-col rounded-lg border border-gray-200 bg-surface p-1.5 shadow-pop; }
+  .popover .channel { @apply min-h-9 w-full; }
+  .filter-tab { @apply inline-flex min-h-9 items-center gap-1.5 rounded-lg px-3 text-sm font-medium text-gray-600 whitespace-nowrap transition hover:text-gray-900; }
+  .filter-tab[aria-pressed="true"] { @apply bg-gray-100 text-gray-900; }
+}
+
+/* Lists are tables from tablet up and stacked rows on phones. Outside any
+   layer so it wins over the cell padding utilities. */
+@media (width < 48rem) {
+  .invoice-list thead { display: none; }
+  .invoice-list, .invoice-list tbody { display: block; }
+  .invoice-list tr { display: grid; grid-template-columns: 1fr auto; gap: 0.25rem 1rem; padding: 0.875rem 1.25rem; }
+  .invoice-list tr[hidden] { display: none; }
+  .invoice-list td { display: block; padding: 0; }
+  .invoice-list .cell-client { order: 1; }
+  .invoice-list .cell-amount { order: 2; }
+  .invoice-list .cell-number { order: 3; }
+  .invoice-list .cell-status { order: 4; text-align: right; }
+  .invoice-list .cell-due, .invoice-list [data-status="paid"] .cell-actions { display: none; }
+  .invoice-list .cell-actions { order: 5; grid-column: 1 / -1; }
+  .invoice-list .cell-actions > div { justify-content: flex-start; margin-left: -0.5rem; }
+  .invoice-list .popover { right: auto; left: 0; }
+}

@@ -359,7 +359,7 @@ async function testInvoicePrintRendersQRForPro() {
   assert.ok(html.includes('Pay this invoice online'), 'print view must include payment section');
   assert.ok(html.includes('https://buy.stripe.com/test_51'), 'print URL must render');
   assert.ok(html.includes('invoice-qr'), 'QR placeholder div present');
-  assert.ok(html.includes('qrcode@1.5.3'), 'QR client library loaded');
+  assert.ok(html.includes('/assets/qrcode.js'), 'QR client library loaded');
 }
 
 async function testInvoicePrintSkipsPayForFree() {

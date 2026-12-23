@@ -191,12 +191,7 @@ function testDashboardAtLimitUsesAmber() {
   const html = renderDashboard({
     invoiceLimitProgress: { used: 3, max: 3, percent: 100, remaining: 0, atLimit: true, nearLimit: false }
   });
-  // The at-limit branch must visually escalate. Both the container background
-  // and the inner fill switch to the amber colour family.
-  assert.ok(/border-amber-200/.test(html),
-    'at-limit container must use amber border');
-  assert.ok(/bg-amber-50/.test(html),
-    'at-limit container must use amber background');
+  // The at-limit branch must visually escalate. The bar fill switches to amber.
   assert.ok(/bg-amber-500/.test(html),
     'at-limit inner fill must use amber-500 (visual urgency)');
   assert.ok(/you've hit the limit/.test(html),
@@ -209,8 +204,6 @@ function testDashboardNearLimitUsesAmber() {
   const html = renderDashboard({
     invoiceLimitProgress: { used: 2, max: 3, percent: 67, remaining: 1, atLimit: false, nearLimit: true }
   });
-  assert.ok(/border-amber-200/.test(html),
-    'near-limit container must use amber border');
   assert.ok(/bg-amber-500/.test(html),
     'near-limit inner fill must use amber-500');
   assert.ok(/1 left this plan/.test(html),

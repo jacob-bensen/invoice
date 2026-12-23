@@ -2,7 +2,7 @@
 <%- include('partials/nav') %>
 
 <main class="min-h-[60vh] flex items-center justify-center px-4 py-16">
-  <div class="max-w-md w-full bg-white rounded-2xl border border-gray-200 p-8 text-center">
+  <div class="max-w-md w-full bg-surface rounded-2xl border border-gray-200 p-8 text-center">
     <p class="text-5xl mb-4" aria-hidden="true">📭</p>
     <h1 class="text-2xl font-bold text-gray-900 mb-2" data-testid="unsubscribe-title">
       Stop lifecycle emails?
@@ -16,7 +16,7 @@
     </p>
 
     <% if (alreadyOptedOut) { %>
-      <p data-testid="unsubscribe-already" class="text-sm text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-lg px-4 py-3 mb-6">
+      <p data-testid="unsubscribe-already" class="text-sm text-green-700 bg-green-50 border border-green-200 rounded-lg px-4 py-3 mb-6">
         You're already unsubscribed. Tapping the button below is a no-op.
       </p>
     <% } %>

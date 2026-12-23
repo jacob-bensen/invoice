@@ -268,21 +268,14 @@ function testViewSocialProofPillSitsBelowAnnualPill() {
     'social-proof pill (#135) must render below the annual-savings pill (#133)');
 }
 
-function testViewSocialProofPillCarriesUrgentRedPalette() {
-  // The day-1 banner is red (urgent). The social-proof pill should match
-  // the urgent palette (red-100 / red-800) rather than the green
-  // annual-savings palette — keeps the visual cue "this is still urgent"
-  // even on the supportive social-proof anchor.
+function testViewSocialProofSitsInUrgentBanner() {
   const html = renderDashboard({
     days_left_in_trial: 1,
     socialProof: { count: 1247, fallback: null }
   });
-  const idx = html.indexOf('data-testid="trial-urgent-social-proof"');
-  const window = html.slice(idx, idx + 600);
-  assert.ok(/bg-red-\d{2,3}/.test(window),
-    'social-proof pill carries the urgent red palette (visual continuity with the day-1 banner)');
-  assert.ok(/rounded-full/.test(window),
-    'social-proof pill is rounded-full (pill shape, consistent with the other two anchors)');
+  const banner = html.indexOf('data-trial-urgent="true"');
+  assert.ok(banner !== -1 && banner < html.indexOf('data-testid="trial-urgent-social-proof"'),
+    'social proof sits inside the urgent banner');
 }
 
 function testViewEscapesFallbackCopy() {
@@ -314,7 +307,7 @@ async function run() {
     ['view omits social-proof pill when locals.socialProof is null', testViewOmitsSocialProofWhenLocalIsNull],
     ['view omits social-proof pill on earlier trial days (day-2+)', testViewOmitsSocialProofOnEarlierTrialDays],
     ['view stack order: hours → annual → social-proof (DOM order)', testViewSocialProofPillSitsBelowAnnualPill],
-    ['view social-proof pill carries urgent red palette + rounded-full', testViewSocialProofPillCarriesUrgentRedPalette],
+    ['view social proof sits inside the urgent banner', testViewSocialProofSitsInUrgentBanner],
     ['view HTML-escapes the fallback copy (XSS defence)', testViewEscapesFallbackCopy]
   ];
 

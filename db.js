@@ -1,4 +1,4 @@
-require('dotenv').config();
+require('dotenv').config({ quiet: true });
 const crypto = require('crypto');
 const { Pool } = require('pg');
 const { formatInvoiceNumber } = require('./lib/invoice-number');

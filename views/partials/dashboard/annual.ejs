@@ -1,0 +1,32 @@
+  <% if (locals.annualUpgradePrompt && annualUpgradePrompt) { %>
+    <div
+      x-data="{ dismissed: false }"
+      x-show="!dismissed"
+      x-cloak
+      data-testid="annual-upgrade-banner"
+      class="notice print:hidden"
+      role="region"
+      aria-label="Switch to annual billing"
+    >
+      <%- include('../icon', { name: 'card', cls: 'mt-0.5' }) %>
+      <div class="flex-1 text-sm">
+        <p class="font-semibold">
+          Save $<%= annualUpgradePrompt.savingsPerYear %>/year — switch to annual billing
+        </p>
+        <p class="mt-0.5">
+          You're paying $<%= annualUpgradePrompt.monthlyPrice %>/month. Annual is $<%= annualUpgradePrompt.annualPrice %>/year — that's 3 months free and one decision instead of twelve.
+        </p>
+        <form action="/billing/switch-to-annual" method="POST" class="mt-3">
+          <input type="hidden" name="_csrf" value="<%= locals.csrfToken || '' %>">
+          <button
+            type="submit"
+            data-testid="annual-upgrade-submit"
+            class="btn btn-secondary"
+          >
+            Switch to annual &mdash; lock in $<%= annualUpgradePrompt.annualPrice %>/yr
+          </button>
+        </form>
+      </div>
+      <button type="button" @click="dismissed = true" class="-m-1.5 rounded-md p-1.5 opacity-70 transition hover:opacity-100" aria-label="Dismiss"><%- include('../icon', { name: 'close' }) %></button>
+    </div>
+  <% } %>

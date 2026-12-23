@@ -12,13 +12,13 @@
     <button
       type="button"
       @click="cycle = 'monthly'"
-      :class="cycle === 'monthly' ? 'bg-white shadow text-gray-900' : 'text-gray-500 hover:text-gray-700'"
+      :class="cycle === 'monthly' ? 'bg-surface shadow text-gray-900' : 'text-gray-500 hover:text-gray-700'"
       class="px-4 py-2 rounded-lg text-sm font-semibold transition"
     >Monthly</button>
     <button
       type="button"
       @click="cycle = 'annual'"
-      :class="cycle === 'annual' ? 'bg-white shadow text-gray-900' : 'text-gray-500 hover:text-gray-700'"
+      :class="cycle === 'annual' ? 'bg-surface shadow text-gray-900' : 'text-gray-500 hover:text-gray-700'"
       class="px-4 py-2 rounded-lg text-sm font-semibold transition flex items-center gap-2"
     >
       Annual
@@ -34,20 +34,20 @@
 
   <div class="grid md:grid-cols-2 gap-8 max-w-2xl mx-auto">
     <!-- Free -->
-    <div class="bg-white rounded-2xl border border-gray-200 p-8">
+    <div class="bg-surface rounded-2xl border border-gray-200 p-8">
       <h3 class="text-xl font-bold mb-1">Free</h3>
       <div class="text-4xl font-extrabold text-gray-900 mb-1">$0</div>
       <p class="text-gray-400 text-sm mb-6">
-        <% if (locals.user && user.plan === 'pro') { %>
+        <% if (locals.user && user.plan !== 'free') { %>
           For occasional invoicing
         <% } else { %>
           Your current plan
         <% } %>
       </p>
       <ul class="space-y-3 text-sm text-gray-600">
-        <li class="flex items-center gap-2"><span class="text-green-500">✓</span> Up to 3 invoices</li>
-        <li class="flex items-center gap-2"><span class="text-green-500">✓</span> PDF download</li>
-        <li class="flex items-center gap-2"><span class="text-green-500">✓</span> Payment tracking</li>
+        <li class="flex items-center gap-2"><span class="text-green-700">✓</span> Up to 3 invoices</li>
+        <li class="flex items-center gap-2"><span class="text-green-700">✓</span> PDF download</li>
+        <li class="flex items-center gap-2"><span class="text-green-700">✓</span> Payment tracking</li>
         <li class="flex items-center gap-2 text-gray-300"><span>×</span> Unlimited invoices</li>
         <li class="flex items-center gap-2 text-gray-300"><span>×</span> Stripe payment links</li>
         <li class="flex items-center gap-2 text-gray-300"><span>×</span> Auto reminder emails</li>
@@ -66,7 +66,7 @@
         <div class="text-4xl font-extrabold">
           $99<span class="text-xl font-normal text-brand-200">/yr</span>
         </div>
-        <span class="bg-emerald-400 text-emerald-900 text-xs font-extrabold px-2 py-1 rounded-full shadow-sm whitespace-nowrap">
+        <span class="bg-green-400 text-green-900 text-xs font-extrabold px-2 py-1 rounded-full shadow-sm whitespace-nowrap">
           Save $45/year
         </span>
       </div>
@@ -74,7 +74,7 @@
         <span x-show="cycle === 'monthly'">Billed monthly · Cancel anytime</span>
         <span x-show="cycle === 'annual'" x-cloak>Just $8.25/mo · billed yearly · cancel anytime</span>
       </p>
-      <p class="text-emerald-200 text-xs font-semibold mb-6" x-show="cycle === 'annual'" x-cloak>
+      <p class="text-green-200 text-xs font-semibold mb-6" x-show="cycle === 'annual'" x-cloak>
         That's 3 months free vs. paying monthly.
       </p>
       <p class="text-brand-200 text-sm mb-6" x-show="cycle === 'monthly'">&nbsp;</p>
@@ -87,7 +87,7 @@
         <li class="flex items-center gap-2"><span class="text-white">✓</span> Business branding</li>
         <li class="flex items-center gap-2"><span class="text-white">✓</span> Priority support</li>
       </ul>
-      <% if (user && user.plan === 'pro') { %>
+      <% if (user && user.plan !== 'free') { %>
         <div class="bg-white/20 text-center text-sm font-semibold py-3 rounded-xl">
           ✓ You're already on Pro!
         </div>
@@ -101,7 +101,7 @@
         <form action="/billing/create-checkout" method="POST">
           <input type="hidden" name="_csrf" value="<%= locals.csrfToken || '' %>">
           <input type="hidden" name="billing_cycle" :value="cycle">
-          <button type="submit" class="w-full bg-white text-brand-700 font-bold py-3 rounded-xl hover:bg-brand-50 transition text-center">
+          <button type="submit" class="w-full bg-surface text-brand-700 font-bold py-3 rounded-xl hover:bg-brand-50 transition text-center">
             Start 7-day free trial &rarr;
           </button>
         </form>

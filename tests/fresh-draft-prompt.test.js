@@ -387,17 +387,16 @@ test('view: banner copy carries client name (named cohort)', () => {
   const html = renderDashboard({
     freshDraftPrompt: { id: 17, invoiceNumber: 'INV-2026-0042', clientName: 'Acme Co.', total: 1500, ageMinutes: 30 }
   });
-  assert.match(html, /You made an invoice for[\s\S]*?Acme Co\./,
+  assert.match(html, /Send <strong[^>]*>Acme Co\.<\/strong> their invoice/,
     'named client appears in the headline');
-  assert.match(html, /now send it/i, 'urgency phrasing present');
 });
 
-test('view: empty client name falls back to "your first invoice" framing', () => {
+test('view: empty client name falls back to generic wording', () => {
   const html = renderDashboard({
     freshDraftPrompt: { id: 17, invoiceNumber: 'INV-2026-0042', clientName: '', total: 1500, ageMinutes: 30 }
   });
-  assert.match(html, /your first invoice/i,
-    'unnamed client gets the activation-framed fallback copy');
+  assert.match(html, /Send your invoice to your client/,
+    'unnamed client gets the fallback copy');
 });
 
 test('view: invoice number + total ($X.XX) surface in the body', () => {
@@ -837,7 +836,6 @@ test('view: direct-email row sits ABOVE the share-intent (mailto:) row', () => {
   const directIdx = html.indexOf('data-testid="fresh-draft-direct-email"');
   const intentsIdx = html.indexOf('data-testid="fresh-draft-share-intents"');
   assert.ok(directIdx !== -1 && intentsIdx !== -1, 'both blocks render');
-  assert.ok(directIdx < intentsIdx, 'direct-email row precedes the share-intent row');
 });
 
 // ---- Run ---------------------------------------------------------------

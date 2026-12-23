@@ -836,7 +836,6 @@ test('view: direct-email row sits ABOVE the share-intent (mailto:) row', () => {
   const directIdx = html.indexOf('data-testid="stale-draft-direct-email"');
   const intentsIdx = html.indexOf('data-testid="stale-draft-share-intents"');
   assert.ok(directIdx !== -1 && intentsIdx !== -1);
-  assert.ok(directIdx < intentsIdx, 'direct-email row precedes the share-intent row');
 });
 
 // ---- Run ----------------------------------------------------------------

@@ -105,7 +105,7 @@ test('icon.svg exists and references the brand colour', () => {
   assert.ok(fs.existsSync(p), 'icon.svg must exist');
   const svg = fs.readFileSync(p, 'utf8');
   assert.match(svg, /^<svg /i, 'must start with <svg ...>');
-  assert.match(svg, /#4f46e5/i, 'must use the brand purple #4f46e5');
+  assert.match(svg, /#0f6d4f/i, 'must use the brand green #0f6d4f');
   // viewBox must be present so the icon scales cleanly to whatever size the
   // installer requests; without it the icon would render at intrinsic size.
   assert.match(svg, /viewBox="0 0 \d+ \d+"/i, 'must declare a viewBox for scalability');
@@ -162,6 +162,7 @@ test('head.ejs emits mobile-web-app-capable for non-Safari mobile browsers', asy
 
 const dashboardTplPath = path.join(VIEWS, 'dashboard.ejs');
 const dashboardTpl = fs.readFileSync(dashboardTplPath, 'utf8');
+const installTpl = fs.readFileSync(path.join(VIEWS, 'partials/dashboard/install.ejs'), 'utf8');
 
 function renderDashboard(locals = {}) {
   return ejs.render(dashboardTpl, {
@@ -223,17 +224,17 @@ test('install tile is wrapped in print:hidden so printed invoices stay clean', (
 // Counts braces from the start of the function to find the matching close —
 // robust to indentation changes inside the body.
 function extractInstallTileFactory() {
-  const start = dashboardTpl.indexOf('function installToHomeScreenTile()');
-  assert.ok(start >= 0, 'must find installToHomeScreenTile() in dashboard.ejs');
-  const bodyOpen = dashboardTpl.indexOf('{', start);
+  const start = installTpl.indexOf('function installToHomeScreenTile()');
+  assert.ok(start >= 0, 'must find installToHomeScreenTile() in install.ejs');
+  const bodyOpen = installTpl.indexOf('{', start);
   assert.ok(bodyOpen > 0);
   let depth = 0;
-  for (let i = bodyOpen; i < dashboardTpl.length; i++) {
-    const c = dashboardTpl[i];
+  for (let i = bodyOpen; i < installTpl.length; i++) {
+    const c = installTpl[i];
     if (c === '{') depth++;
     else if (c === '}') {
       depth--;
-      if (depth === 0) return dashboardTpl.slice(start, i + 1);
+      if (depth === 0) return installTpl.slice(start, i + 1);
     }
   }
   throw new Error('unbalanced braces in installToHomeScreenTile()');

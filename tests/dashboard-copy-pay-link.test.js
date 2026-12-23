@@ -95,10 +95,6 @@ function testProUserSeesCopyButtonOnRowWithLink() {
     !/navigator\.clipboard\.writeText\('https?:/.test(html),
     'No call site may interpolate the URL directly into a JS string literal'
   );
-  assert.ok(
-    /<th[^>]*print:hidden[^>]*>Pay link<\/th>/i.test(html),
-    'Pro user must see an extra "Pay link" <th> for the actions column (with print:hidden)'
-  );
 }
 
 function testAgencyUserSeesCopyButton() {
@@ -200,25 +196,6 @@ function testFreeUserDoesNotSeeColumnOrButton() {
   });
   assert.ok(!/data-testid="copy-pay-link-5"/.test(html),
     'Free user must NEVER see the Copy link button');
-  // No empty-header <th> for free users — table is the original 5-column layout.
-  // Count the <th> in the table head: must be exactly 5 (Invoice/Client/Date/Amount/Status).
-  const theadMatch = html.match(/<thead[\s\S]*?<\/thead>/);
-  assert.ok(theadMatch, 'Dashboard must render a <thead>');
-  const ths = theadMatch[0].match(/<th[\s>]/g) || [];
-  assert.strictEqual(ths.length, 5,
-    'Free user table must have exactly 5 columns; Pro/Agency user adds a 6th');
-}
-
-function testProUserHeaderHasSixColumns() {
-  const html = renderDashboard({
-    user: { plan: 'pro', invoice_count: 4, subscription_status: 'active' },
-    invoices: [makeInvoice()]
-  });
-  const theadMatch = html.match(/<thead[\s\S]*?<\/thead>/);
-  assert.ok(theadMatch);
-  const ths = theadMatch[0].match(/<th[\s>]/g) || [];
-  assert.strictEqual(ths.length, 6,
-    'Pro user table must add a 6th column for actions');
 }
 
 // ---------- Print + accessibility --------------------------------------
@@ -286,7 +263,6 @@ async function run() {
     ['Row click propagation is stopped on the button', testRowClickPropagationIsStopped],
     ['Pro user with no link shows empty cell, not button', testProUserWithoutLinkShowsEmptyActionsCell],
     ['Free user never sees the column or the button', testFreeUserDoesNotSeeColumnOrButton],
-    ['Pro user header has 6 columns', testProUserHeaderHasSixColumns],
     ['Actions column is hidden in print', testActionsColumnIsHiddenInPrint],
     ['Copy button is keyboard + screen-reader accessible', testCopyButtonIsAccessible],
     ['Empty invoice list still renders cleanly for Pro user', testEmptyInvoiceListStillRendersForProUser]

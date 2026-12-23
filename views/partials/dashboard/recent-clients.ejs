@@ -1,0 +1,36 @@
+    <%
+      // "Invoice a recent client" quick-picker card (Milestone 2 → Milestone
+      // 3 activation compounder). Route helper omits it for day-zero users,
+      // seed-only accounts, and free-at-cap; when present it renders up to
+      // 3 recent clients as one-tap chips into /invoices/quick with the
+      // client_name / client_email / client_phone pre-filled off the URL.
+      const recentClientsQuickPicker = locals.recentClientsQuickPicker || null;
+      function buildRecentClientPrefillHref(c) {
+        const parts = [];
+        if (c.name) parts.push('client_name=' + encodeURIComponent(c.name));
+        if (c.email) parts.push('client_email=' + encodeURIComponent(c.email));
+        if (c.phone) parts.push('client_phone=' + encodeURIComponent(c.phone));
+        return '/invoices/quick' + (parts.length ? ('?' + parts.join('&')) : '');
+      }
+    %>
+    <% if (recentClientsQuickPicker) { %>
+      <div
+        data-testid="recent-clients-quick-picker"
+        class="card p-5 print:hidden"
+        role="region"
+        aria-label="Invoice a recent client"
+      >
+        <h2 class="mb-3 text-sm font-semibold text-gray-900">Invoice a recent client</h2>
+        <div class="-mx-2 flex flex-col">
+          <% recentClientsQuickPicker.clients.forEach(function(c) { %>
+            <a
+              href="<%= buildRecentClientPrefillHref(c) %>"
+              data-testid="recent-clients-quick-picker-chip"
+              class="flex min-h-10 items-center justify-between gap-3 rounded-lg px-2 text-sm font-medium text-gray-800 transition hover:bg-gray-100"
+            >
+              <span class="truncate"><%= c.name %></span><%- include('../icon', { name: 'plus', cls: 'text-gray-500' }) %>
+            </a>
+          <% }) %>
+        </div>
+      </div>
+    <% } %>

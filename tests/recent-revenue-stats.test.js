@@ -195,15 +195,15 @@ test('dashboard recent-revenue card carries print:hidden', () => {
   assert.match(match[0], /print:hidden/);
 });
 
-test('dashboard recent-revenue card sits above the existing 3-card stats row', () => {
+test('dashboard shows the recent-revenue card alongside the all-time totals', () => {
   const html = renderDashboard({
     recentRevenue: { days: 30, totalPaid: 100, invoiceCount: 1, clientCount: 1 }
   });
   const recentIdx = html.indexOf('data-testid="recent-revenue"');
-  const totalInvoicedIdx = html.indexOf('Total Invoiced');
+  const totalInvoicedIdx = html.indexOf('data-testid="alltime-total-invoiced"');
   assert.ok(recentIdx >= 0, 'recent-revenue card should render');
   assert.ok(totalInvoicedIdx >= 0, 'existing stats row should render');
-  assert.ok(recentIdx < totalInvoicedIdx, 'recent-revenue should come before Total Invoiced');
+  assert.ok(html.indexOf('data-testid="invoices-table-scope"') > recentIdx, 'both sit above the invoice list');
 });
 
 test('dashboard omits the card on the empty-state branch (no invoices)', () => {

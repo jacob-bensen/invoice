@@ -14,31 +14,31 @@
       </div>
     <% } %>
 
-    <div class="bg-white rounded-2xl shadow-sm border border-gray-200 p-8">
+    <div class="bg-surface rounded-2xl shadow-sm border border-gray-200 p-8">
       <form action="/auth/login" method="POST" class="space-y-4">
         <input type="hidden" name="_csrf" value="<%= locals.csrfToken || '' %>">
         <div>
           <label class="block text-sm font-medium text-gray-700 mb-1">Email</label>
           <input type="email" name="email" required autocomplete="email"
             value="<%= locals.values ? values.email : '' %>"
-            class="w-full border border-gray-300 rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent">
+            class="w-full border border-gray-300 rounded-lg px-3 py-2.5 text-sm focus:outline-hidden focus:ring-2 focus:ring-brand-500 focus:border-transparent">
         </div>
         <div>
           <label class="block text-sm font-medium text-gray-700 mb-1">Password</label>
           <input type="password" name="password" required autocomplete="current-password"
-            class="w-full border border-gray-300 rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent">
+            class="w-full border border-gray-300 rounded-lg px-3 py-2.5 text-sm focus:outline-hidden focus:ring-2 focus:ring-brand-500 focus:border-transparent">
         </div>
-        <button type="submit" class="w-full bg-brand-600 text-white font-semibold py-2.5 rounded-lg hover:bg-brand-700 transition">
+        <button type="submit" class="w-full bg-brand-600 text-white font-semibold py-2.5 rounded-lg hover:bg-brand-600/90 transition">
           Log in &rarr;
         </button>
       </form>
     </div>
 
     <p class="text-center text-sm text-gray-500 mt-6">
-      New to QuickInvoice? <a href="/auth/register" class="text-brand-600 font-medium hover:underline">Create a free account &rarr;</a>
+      New to DecentInvoice? <a href="/auth/register" class="text-brand-700 font-medium hover:underline">Create a free account &rarr;</a>
     </p>
     <p class="text-center text-sm text-gray-500 mt-3">
-      Or <a href="/auth/magic" class="text-brand-600 font-medium hover:underline" data-testid="login-magic-link">email me a one-tap sign-in link &rarr;</a>
+      Or <a href="/auth/magic" class="text-brand-700 font-medium hover:underline" data-testid="login-magic-link">email me a one-tap sign-in link &rarr;</a>
     </p>
     <p class="text-center text-xs text-gray-400 mt-2">
       <a href="/auth/forgot" class="underline hover:text-gray-600">Forgot your password?</a>

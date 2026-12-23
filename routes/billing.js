@@ -1,5 +1,7 @@
 const express = require('express');
-const stripe = require('stripe')(process.env.STRIPE_SECRET_KEY);
+// The SDK throws when constructed without a key. The placeholder keeps the app
+// bootable without Stripe configured; calls then fail and are handled per route.
+const stripe = require('stripe')(process.env.STRIPE_SECRET_KEY || 'sk_not_configured');
 const { db, pool } = require('../db');
 const { requireAuth } = require('../middleware/auth');
 const { isValidWebhookUrl, firePaidWebhook, buildPaidPayload } = require('../lib/outbound-webhook');
@@ -98,9 +100,15 @@ router.post('/create-checkout', requireAuth, async (req, res) => {
         quantity: 1
       }],
       mode: 'subscription',
-      // 7-day no-card-required Pro trial. Stripe auto-cancels via
-      // customer.subscription.deleted if no payment method is added by day 8.
-      subscription_data: { trial_period_days: 7 },
+      // 7-day Pro trial with no card required, as every page promises. Stripe
+      // Checkout asks for a card on trials by default, so both settings below
+      // are needed: don't collect one, and cancel (which reaches us as
+      // customer.subscription.deleted) if none was added by the end.
+      payment_method_collection: 'if_required',
+      subscription_data: {
+        trial_period_days: 7,
+        trial_settings: { end_behavior: { missing_payment_method: 'cancel' } }
+      },
       // Surface a "Add promotion code" link on the Stripe Checkout page so
       // every coupon Master creates (Product Hunt PH50, AppSumo, newsletter
       // sponsorships, Agency cold-email 100%-off-first-month) is reachable.
@@ -306,7 +314,7 @@ router.post('/webhook', express.raw({ type: 'application/json' }), async (req, r
           } else {
             const owner = await db.getUserById(updated.user_id);
             // Fire the outbound Zapier-style webhook for Pro/Agency users.
-            if (owner && (owner.plan === 'pro' || owner.plan === 'agency') && owner.webhook_url) {
+            if (owner && ['pro', 'business', 'agency'].includes(owner.plan) && owner.webhook_url) {
               firePaidWebhook(owner.webhook_url, buildPaidPayload(updated))
                 .then(r => { if (!r.ok) console.warn(`webhook ${owner.webhook_url} failed:`, r.reason || r.status); })
                 .catch(e => console.error('Outbound webhook error:', e && e.message));

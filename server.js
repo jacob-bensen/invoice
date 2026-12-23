@@ -1,5 +1,6 @@
-require('dotenv').config();
+require('dotenv').config({ quiet: true });
 const express = require('express');
+const compression = require('compression');
 const session = require('express-session');
 const pgSession = require('connect-pg-simple')(session);
 const path = require('path');
@@ -19,10 +20,20 @@ const { formatTrialCountdown } = require('./lib/html');
 const { getCompetitorPricing } = require('./lib/competitor-pricing');
 const { bumpLastLoginMiddleware } = require('./lib/last-login');
 const { db } = require('./db');
+const { assetUrl, assetsBuilt } = require('./lib/assets');
 
 const app = express();
 
+// Heroku (and every similar host) terminates TLS at a proxy. Without this
+// Express sees plain HTTP, express-session refuses to set the Secure session
+// cookie in production, and nobody can log in. It also gives the rate limiter
+// the client's address instead of the proxy's.
+app.set('trust proxy', 1);
+
+app.locals.asset = assetUrl;
+
 app.use(securityHeaders());
+app.use(compression());
 
 if (process.env.NODE_ENV === 'production' && !process.env.SESSION_SECRET) {
   throw new Error('SESSION_SECRET must be set in production. Refusing to start with a predictable default.');
@@ -30,13 +41,33 @@ if (process.env.NODE_ENV === 'production' && !process.env.SESSION_SECRET) {
 
 app.set('view engine', 'ejs');
 app.set('views', path.join(__dirname, 'views'));
+app.use('/assets', express.static(path.join(__dirname, 'public', 'assets'), {
+  immutable: process.env.NODE_ENV === 'production',
+  maxAge: process.env.NODE_ENV === 'production' ? '1y' : 0
+}));
 app.use(express.static(path.join(__dirname, 'public')));
+
+// Uptime / load-balancer probe. Before the session middleware so it never
+// creates a session row.
+app.get('/healthz', async (req, res) => {
+  try {
+    await pool.query('SELECT 1');
+    res.json({ ok: true });
+  } catch (_) {
+    res.status(503).json({ ok: false });
+  }
+});
 
 // Stripe webhook needs raw body — mount before json parser
 app.use('/billing/webhook', express.raw({ type: 'application/json' }));
 
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
+// Express 5 leaves req.body undefined when a request carries no body.
+app.use((req, res, next) => {
+  req.body ??= {};
+  next();
+});
 
 app.use(session({
   store: new pgSession({ pool, tableName: 'session', createTableIfMissing: true }),
@@ -46,12 +77,14 @@ app.use(session({
   cookie: {
     secure: process.env.NODE_ENV === 'production',
     httpOnly: true,
+    sameSite: 'lax',
     maxAge: 7 * 24 * 60 * 60 * 1000
   }
 }));
 
 app.use((req, res, next) => {
   res.locals.user = req.session.user || null;
+  res.locals.currentPath = req.path;
   // Global nav trial-countdown pill (INTERNAL_TODO #106). Persistent across
   // every authed page so trial urgency is not confined to the dashboard
   // banner. Reads from session.user.trial_ends_at (populated on login /
@@ -176,154 +209,39 @@ app.use((req, res) => {
   const homeHref = req.session && req.session.user ? '/invoices' : '/';
   const homeLabel = req.session && req.session.user ? 'Back to your invoices' : 'Go to home page';
   res.render('not-found', {
-    title: 'Page not found — QuickInvoice',
+    title: 'Page not found — DecentInvoice',
     homeHref,
     homeLabel,
     noindex: true
   });
 });
 
-const PORT = process.env.PORT || 3000;
-app.listen(PORT, () => {
-  console.log(`DecentInvoice running on port ${PORT}`);
-  // Daily payment-reminder cron. Runs only outside the test env so the test
-  // suite can require server.js without spinning up a background scheduler.
-  // Failures are logged and swallowed inside startReminderJob — a broken
-  // cron must never take down the web process.
-  if (process.env.NODE_ENV !== 'test') {
-    try {
-      const { startReminderJob } = require('./jobs/reminders');
-      const r = startReminderJob();
-      if (r && r.ok) console.log(`[reminders] scheduled (${r.schedule})`);
-      else console.warn('[reminders] not scheduled:', r && r.reason);
-    } catch (err) {
-      console.error('[reminders] startup failed:', err && err.message);
-    }
-
-    try {
-      const { startDueSoonReminderJob } = require('./jobs/due-soon-reminder');
-      const ds = startDueSoonReminderJob();
-      if (ds && ds.ok) console.log(`[due-soon-reminder] scheduled (${ds.schedule})`);
-      else console.warn('[due-soon-reminder] not scheduled:', ds && ds.reason);
-    } catch (err) {
-      console.error('[due-soon-reminder] startup failed:', err && err.message);
-    }
-
-    try {
-      const { startTrialNudgeJob } = require('./jobs/trial-nudge');
-      const t = startTrialNudgeJob();
-      if (t && t.ok) console.log(`[trial-nudge] scheduled (${t.schedule})`);
-      else console.warn('[trial-nudge] not scheduled:', t && t.reason);
-    } catch (err) {
-      console.error('[trial-nudge] startup failed:', err && err.message);
-    }
-
-    try {
-      const { startStaleDraftEmailJob } = require('./jobs/stale-draft-email');
-      const s = startStaleDraftEmailJob();
-      if (s && s.ok) console.log(`[stale-draft-email] scheduled (${s.schedule})`);
-      else console.warn('[stale-draft-email] not scheduled:', s && s.reason);
-    } catch (err) {
-      console.error('[stale-draft-email] startup failed:', err && err.message);
-    }
-
-    try {
-      const { startSecondStaleDraftEmailJob } = require('./jobs/second-stale-draft-email');
-      const s2 = startSecondStaleDraftEmailJob();
-      if (s2 && s2.ok) console.log(`[second-stale-draft-email] scheduled (${s2.schedule})`);
-      else console.warn('[second-stale-draft-email] not scheduled:', s2 && s2.reason);
-    } catch (err) {
-      console.error('[second-stale-draft-email] startup failed:', err && err.message);
-    }
-
-    try {
-      const { startNoInvoiceNudgeJob } = require('./jobs/no-invoice-nudge');
-      const n = startNoInvoiceNudgeJob();
-      if (n && n.ok) console.log(`[no-invoice-nudge] scheduled (${n.schedule})`);
-      else console.warn('[no-invoice-nudge] not scheduled:', n && n.reason);
-    } catch (err) {
-      console.error('[no-invoice-nudge] startup failed:', err && err.message);
-    }
-
-    try {
-      const { startSecondNoInvoiceNudgeJob } = require('./jobs/second-no-invoice-nudge');
-      const n2 = startSecondNoInvoiceNudgeJob();
-      if (n2 && n2.ok) console.log(`[second-no-invoice-nudge] scheduled (${n2.schedule})`);
-      else console.warn('[second-no-invoice-nudge] not scheduled:', n2 && n2.reason);
-    } catch (err) {
-      console.error('[second-no-invoice-nudge] startup failed:', err && err.message);
-    }
-
-    try {
-      const { startPendingQuickInvoiceNudgeJob } = require('./jobs/pending-quick-invoice-nudge');
-      const pq = startPendingQuickInvoiceNudgeJob();
-      if (pq && pq.ok) console.log(`[pending-quick-invoice-nudge] scheduled (${pq.schedule})`);
-      else console.warn('[pending-quick-invoice-nudge] not scheduled:', pq && pq.reason);
-    } catch (err) {
-      console.error('[pending-quick-invoice-nudge] startup failed:', err && err.message);
-    }
-
-    try {
-      const { startSecondPendingQuickInvoiceNudgeJob } = require('./jobs/second-pending-quick-invoice-nudge');
-      const pq2 = startSecondPendingQuickInvoiceNudgeJob();
-      if (pq2 && pq2.ok) console.log(`[second-pending-quick-invoice-nudge] scheduled (${pq2.schedule})`);
-      else console.warn('[second-pending-quick-invoice-nudge] not scheduled:', pq2 && pq2.reason);
-    } catch (err) {
-      console.error('[second-pending-quick-invoice-nudge] startup failed:', err && err.message);
-    }
-
-    try {
-      const { startOverdueDigestJob } = require('./jobs/overdue-freelancer-digest');
-      const o = startOverdueDigestJob();
-      if (o && o.ok) console.log(`[overdue-digest] scheduled (${o.schedule})`);
-      else console.warn('[overdue-digest] not scheduled:', o && o.reason);
-    } catch (err) {
-      console.error('[overdue-digest] startup failed:', err && err.message);
-    }
-
-    try {
-      const { startClientViewedFollowupJob } = require('./jobs/client-viewed-followup');
-      const cv = startClientViewedFollowupJob();
-      if (cv && cv.ok) console.log(`[client-viewed-followup] scheduled (${cv.schedule})`);
-      else console.warn('[client-viewed-followup] not scheduled:', cv && cv.reason);
-    } catch (err) {
-      console.error('[client-viewed-followup] startup failed:', err && err.message);
-    }
-
-    try {
-      const { startSecondClientViewedFollowupJob } = require('./jobs/second-client-viewed-followup');
-      const cv2 = startSecondClientViewedFollowupJob();
-      if (cv2 && cv2.ok) console.log(`[second-client-viewed-followup] scheduled (${cv2.schedule})`);
-      else console.warn('[second-client-viewed-followup] not scheduled:', cv2 && cv2.reason);
-    } catch (err) {
-      console.error('[second-client-viewed-followup] startup failed:', err && err.message);
-    }
-
-    try {
-      const { startSentNotViewedNudgeJob } = require('./jobs/sent-not-viewed-nudge');
-      const sn = startSentNotViewedNudgeJob();
-      if (sn && sn.ok) console.log(`[sent-not-viewed-nudge] scheduled (${sn.schedule})`);
-      else console.warn('[sent-not-viewed-nudge] not scheduled:', sn && sn.reason);
-    } catch (err) {
-      console.error('[sent-not-viewed-nudge] startup failed:', err && err.message);
-    }
-
-    try {
-      const { startPaymentClaimFollowupJob } = require('./jobs/pending-payment-claim-followup');
-      const pc = startPaymentClaimFollowupJob();
-      if (pc && pc.ok) console.log(`[payment-claim-followup] scheduled (${pc.schedule})`);
-      else console.warn('[payment-claim-followup] not scheduled:', pc && pc.reason);
-    } catch (err) {
-      console.error('[payment-claim-followup] startup failed:', err && err.message);
-    }
-
-    try {
-      const { startInactiveReengagementJob } = require('./jobs/inactive-reengagement');
-      const ir = startInactiveReengagementJob();
-      if (ir && ir.ok) console.log(`[inactive-reengagement] scheduled (${ir.schedule})`);
-      else console.warn('[inactive-reengagement] not scheduled:', ir && ir.reason);
-    } catch (err) {
-      console.error('[inactive-reengagement] startup failed:', err && err.message);
-    }
+// Anything a route did not handle itself. Never shows internals to the user.
+app.use((err, req, res, next) => {
+  const status = err.status || err.statusCode || 500;
+  if (status >= 500) console.error('Unhandled error:', err);
+  if (res.headersSent) return next(err);
+  res.status(status);
+  if (req.accepts(['html', 'json']) === 'json') {
+    return res.json({ ok: false, error: status >= 500 ? 'server_error' : 'bad_request' });
   }
+  res.render('error', { title: 'Something went wrong — DecentInvoice', user: null, noindex: true });
 });
+
+const PORT = process.env.PORT || 3000;
+const server = app.listen(PORT, (err) => {
+  if (err) throw err;
+  console.log(`DecentInvoice running on port ${PORT}`);
+  if (!assetsBuilt()) {
+    console.warn('public/assets is missing, so pages will be unstyled. Run `npm run build`.');
+  }
+  if (process.env.NODE_ENV !== 'test') require('./jobs').startJobs();
+});
+
+// Let in-flight requests finish when the host restarts the process.
+function shutdown() {
+  server.close(() => pool.end().finally(() => process.exit(0)));
+  setTimeout(() => process.exit(1), 10000).unref();
+}
+process.on('SIGTERM', shutdown);
+process.on('SIGINT', shutdown);

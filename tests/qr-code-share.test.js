@@ -26,7 +26,7 @@
  *   - 'qr' is whitelisted in SHARE_INTENT_KINDS so the existing
  *     /share-intent endpoint flips draft → sent on first reveal (same path
  *     as the other intent kinds). No new endpoint, no new schema.
- *   - The qrcode.js CDN script is lazy-loaded on the first reveal — the
+ *   - The qrcode script is lazy-loaded on the first reveal — the
  *     page pays zero load tax until the freelancer uses the panel. Most
  *     invoice views never load the library.
  *   - The QR panel is gated on `url` being set (the public share URL is
@@ -344,24 +344,24 @@ async function testRevealQrFiresShareIntentQr() {
     'revealQr() body must call fireIntent("qr") so the draft → sent auto-flip fires on first reveal');
 }
 
-async function testRevealQrLazyLoadsCdnScript() {
-  // The qrcode.js CDN library is heavy enough (~14KB) that loading it on
+async function testRevealQrLazyLoadsScript() {
+  // The qrcode library is heavy enough (~14KB) that loading it on
   // every invoice-view render would noticeably slow the page for the
   // 99%+ of users who never use the QR. Verify the script tag is
   // injected on first reveal, not declared at page load.
   const html = await renderInvoiceView();
   const section = extractPublicShareSection(html);
-  assert.ok(/revealQr\(\)\s*\{[\s\S]{0,2000}cdn\.jsdelivr\.net\/npm\/qrcode/.test(section),
-    'revealQr() must lazy-load the qrcode.js CDN script — not declared inline at page load');
+  assert.ok(/revealQr\(\)\s*\{[\s\S]{0,2000}\/assets\/qrcode\.js/.test(section),
+    'revealQr() must lazy-load the qrcode script — not declared inline at page load');
   // Page-load script tag for the qrcode library must NOT exist; only the
-  // lazy-loader inside revealQr should reference the CDN URL.
-  // We allow exactly one cdn URL occurrence in the section (inside the
+  // lazy-loader inside revealQr should reference it.
+  // We allow exactly one occurrence in the section (inside the
   // revealQr lazy-loader); a second top-level <script src="..."> reference
   // would be a regression. Count occurrences explicitly so a future
   // refactor that "improves" by pre-loading the script trips the test.
-  const cdnHits = (section.match(/cdn\.jsdelivr\.net\/npm\/qrcode/g) || []).length;
-  assert.strictEqual(cdnHits, 1,
-    `qrcode CDN URL must appear exactly once (inside the lazy-loader); got ${cdnHits} occurrences in public-share-section`);
+  const hits = (section.match(/\/assets\/qrcode\.js/g) || []).length;
+  assert.strictEqual(hits, 1,
+    `qrcode script URL must appear exactly once (inside the lazy-loader); got ${hits} occurrences in public-share-section`);
 }
 
 async function testRevealQrIsAToggle() {
@@ -390,7 +390,7 @@ async function run() {
     ['view: public-share-section x-data declares qrOpen / qrRendered / qrError / revealQr()', testViewXDataDeclaresQrState],
     ['view: QR toggle button calls revealQr() on @click', testViewQrToggleWiresRevealQr],
     ['view: revealQr() fires fireIntent("qr") on first reveal (draft→sent wiring)', testRevealQrFiresShareIntentQr],
-    ['view: revealQr() lazy-loads the qrcode.js CDN (not declared at page load)', testRevealQrLazyLoadsCdnScript],
+    ['view: revealQr() lazy-loads the qrcode.js CDN (not declared at page load)', testRevealQrLazyLoadsScript],
     ['view: revealQr() is a toggle (second tap collapses without re-firing)', testRevealQrIsAToggle]
   ];
   let failed = 0;

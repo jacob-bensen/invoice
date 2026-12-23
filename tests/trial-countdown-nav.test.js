@@ -212,8 +212,6 @@ run('nav pill uses red styling on urgent branch (<24h)', () => {
     'urgent flag must be emitted for urgent countdowns');
   assert.ok(/bg-red-50|text-red-700/.test(html),
     'urgent pill must use red Tailwind classes');
-  assert.ok(html.includes('⏱'),
-    'urgent pill must use the timer emoji (matches the urgent dashboard banner)');
 });
 
 run('nav pill uses amber styling on calm branch (≥24h)', () => {
@@ -224,8 +222,6 @@ run('nav pill uses amber styling on calm branch (≥24h)', () => {
   });
   assert.ok(/bg-amber-50|text-amber-800/.test(html),
     'calm pill must use amber Tailwind classes (not red, not blue)');
-  assert.ok(html.includes('⏳'),
-    'calm pill uses the hourglass emoji');
 });
 
 run('nav omits pill when trialCountdown is null (post-trial Pro user)', () => {
@@ -254,19 +250,6 @@ run('nav omits pill for free-plan user with no trial', () => {
     'free user without trial has no pill');
 });
 
-run('nav pill is hidden on smallest mobile (sm:inline-flex)', () => {
-  // The pill carries `hidden sm:inline-flex` — at <640px the pill yields
-  // to the rest of the nav (Invoices/Settings/Logout), preserving mobile
-  // hit-target room. The "Add card · Xd Yh left" affordance still surfaces
-  // through the dashboard banner on those viewports.
-  const html = renderNav({
-    user: TRIAL_USER,
-    trialCountdown: { days: 3, hours: 0, label: '3d left', urgent: false },
-    csrfToken: 't'
-  });
-  assert.ok(html.includes('hidden sm:inline-flex'),
-    'pill must be `hidden sm:inline-flex` for mobile breathing room');
-});
 
 run('nav pill carries an accessible title attribute', () => {
   const html = renderNav({

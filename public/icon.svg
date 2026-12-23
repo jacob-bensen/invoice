@@ -1,7 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="DecentInvoice">
-  <rect width="512" height="512" fill="#4f46e5"/>
-  <g fill="#ffffff">
-    <rect x="170" y="128" width="44" height="256" rx="6"/>
-    <path d="M214 128 h44 a128 128 0 0 1 0 256 h-44 v-44 h44 a84 84 0 0 0 0 -168 h-44 z"/>
-  </g>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="512" height="512" role="img" aria-label="DecentInvoice">
+  <rect width="32" height="32" fill="#0f6d4f"/>
+  <path d="M10 7h12v18l-3-2-3 2-3-2-3 2Z" fill="#fff"/>
+  <path d="M13 12h6M13 16h6" stroke="#0f6d4f" stroke-width="1.8" stroke-linecap="round"/>
 </svg>

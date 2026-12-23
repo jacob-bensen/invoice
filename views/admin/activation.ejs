@@ -9,7 +9,7 @@
     </p>
   </header>
 
-  <form action="/admin/activation" method="GET" class="bg-white rounded-2xl border border-gray-200 p-5 mb-6 flex flex-wrap items-end gap-3" data-testid="admin-activation-form">
+  <form action="/admin/activation" method="GET" class="bg-surface rounded-2xl border border-gray-200 p-5 mb-6 flex flex-wrap items-end gap-3" data-testid="admin-activation-form">
     <div>
       <label class="block text-xs font-medium text-gray-700 mb-1">From</label>
       <input type="date" name="from" value="<%= report ? report.range.from : '' %>"
@@ -22,7 +22,7 @@
         class="border border-gray-300 rounded-lg px-3 py-2 text-sm"
         data-testid="admin-activation-to">
     </div>
-    <button type="submit" class="bg-brand-600 text-white font-semibold px-4 py-2 rounded-lg text-sm hover:bg-brand-700 transition">
+    <button type="submit" class="bg-brand-600 text-white font-semibold px-4 py-2 rounded-lg text-sm hover:bg-brand-600/90 transition">
       Refresh
     </button>
     <div class="ml-auto flex items-center gap-4">
@@ -58,11 +58,11 @@
         <%= msg %>
       </p>
       <% if (errorMessage) { %>
-        <p class="text-xs text-red-500 mt-2 font-mono"><%= errorMessage %></p>
+        <p class="text-xs text-red-700 mt-2 font-mono"><%= errorMessage %></p>
       <% } %>
     </div>
   <% } else if (report) { %>
-    <div class="bg-white rounded-2xl border border-gray-200 overflow-hidden">
+    <div class="bg-surface rounded-2xl border border-gray-200 overflow-hidden">
       <div class="px-5 py-4 border-b border-gray-100 flex flex-wrap items-baseline justify-between gap-2">
         <div>
           <p class="text-sm text-gray-500">Window</p>
@@ -102,7 +102,7 @@
     </div>
 
     <% if (Array.isArray(report.daily) && report.daily.length > 0) { %>
-      <div class="bg-white rounded-2xl border border-gray-200 overflow-hidden mt-6" data-testid="admin-activation-daily-card">
+      <div class="bg-surface rounded-2xl border border-gray-200 overflow-hidden mt-6" data-testid="admin-activation-daily-card">
         <div class="px-5 py-4 border-b border-gray-100">
           <p class="text-sm text-gray-500">Daily signup cohorts</p>
           <p class="text-base font-semibold text-gray-900">
@@ -148,7 +148,7 @@
     <% } %>
 
     <% if (Array.isArray(report.bySource) && report.bySource.length > 0) { %>
-      <div class="bg-white rounded-2xl border border-gray-200 overflow-hidden mt-6" data-testid="admin-activation-source-card">
+      <div class="bg-surface rounded-2xl border border-gray-200 overflow-hidden mt-6" data-testid="admin-activation-source-card">
         <div class="px-5 py-4 border-b border-gray-100">
           <p class="text-sm text-gray-500">By signup source</p>
           <p class="text-base font-semibold text-gray-900">

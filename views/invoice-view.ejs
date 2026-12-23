@@ -68,7 +68,7 @@
       <a
         href="/invoices/quick"
         data-testid="seed-invoice-view-banner-cta"
-        class="bg-brand-600 text-white font-semibold px-5 py-2.5 rounded-lg hover:bg-brand-700 transition whitespace-nowrap"
+        class="bg-brand-600 text-white font-semibold px-5 py-2.5 rounded-lg hover:bg-brand-600/90 transition whitespace-nowrap"
       >
         📝 Create your real first invoice →
       </a>
@@ -82,7 +82,7 @@
       <form action="/invoices/<%= invoice.id %>/status" method="POST" class="inline">
         <input type="hidden" name="_csrf" value="<%= locals.csrfToken || '' %>">
         <input type="hidden" name="status" value="sent">
-        <button class="bg-brand-600 text-white font-semibold px-5 py-2.5 rounded-lg hover:bg-brand-700 transition flex items-center gap-2">
+        <button class="bg-brand-600 text-white font-semibold px-5 py-2.5 rounded-lg hover:bg-brand-600/90 transition flex items-center gap-2">
           📤 Mark as Sent
         </button>
       </form>
@@ -92,7 +92,7 @@
       </a>
     <% } else { %>
       <a href="/invoices/<%= invoice.id %>/print" target="_blank"
-        class="bg-brand-600 text-white font-semibold px-5 py-2.5 rounded-lg hover:bg-brand-700 transition flex items-center gap-2">
+        class="bg-brand-600 text-white font-semibold px-5 py-2.5 rounded-lg hover:bg-brand-600/90 transition flex items-center gap-2">
         📄 View / Download PDF
       </a>
     <% } %>
@@ -124,7 +124,7 @@
         <input type="hidden" name="_csrf" value="<%= locals.csrfToken || '' %>">
         <input type="hidden" name="status" value="paid">
         <% if (invoice.status === 'sent' || invoice.status === 'overdue') { %>
-          <button class="bg-green-600 text-white font-semibold px-5 py-2.5 rounded-lg hover:bg-green-700 transition flex items-center gap-2">
+          <button class="bg-green-600 text-white font-semibold px-5 py-2.5 rounded-lg hover:bg-green-600/90 transition flex items-center gap-2">
             ✅ Mark as Paid
           </button>
         <% } else { %>
@@ -137,7 +137,7 @@
     <form action="/invoices/<%= invoice.id %>/delete" method="POST" class="inline"
       onsubmit="return confirm('Delete this invoice? This cannot be undone.')">
       <input type="hidden" name="_csrf" value="<%= locals.csrfToken || '' %>">
-      <button class="border border-red-200 text-red-600 font-semibold px-5 py-2.5 rounded-lg hover:bg-red-50 transition">
+      <button class="border border-red-200 text-red-700 font-semibold px-5 py-2.5 rounded-lg hover:bg-red-50 transition">
         🗑️ Delete
       </button>
     </form>
@@ -159,7 +159,7 @@
       const _bannerIntents = prefetchedShare.shareIntents;
       const _bannerShareUrl = prefetchedShare.url || '';
       const _bannerClient = invoice.client_name ? String(invoice.client_name).trim() : '';
-      const _bannerEmailClient = (user.plan === 'pro' || user.plan === 'agency') && invoice.client_email
+      const _bannerEmailClient = ['pro', 'business', 'agency'].includes(user.plan) && invoice.client_email
         ? String(invoice.client_email).trim() : '';
     %>
     <div
@@ -168,7 +168,7 @@
       role="region"
       aria-label="Send this invoice to your client"
       x-data="{ emailSending: false, emailSent: false, emailError: '', nativeShareSupported: false, emailSendTo(addr) { try { this.emailSending = true; this.emailError = ''; fetch('/invoices/<%= invoice.id %>/email-client', { method: 'POST', headers: { 'X-CSRF-Token': '<%= locals.csrfToken || '' %>', 'Accept': 'application/json' } }).then(r => r.json().then(d => ({ ok: r.ok, status: r.status, data: d }))).then(res => { if (res.ok && res.data && res.data.ok) { this.emailSending = false; this.emailSent = true; setTimeout(() => { try { window.location.reload(); } catch (e) {} }, 1200); } else { this.emailSending = false; this.emailError = (res.data && res.data.error) || 'send_failed'; } }).catch(() => { this.emailSending = false; this.emailError = 'network_error'; }); } catch (e) { this.emailSending = false; this.emailError = 'js_error'; } } }"
-      x-init="try { if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') { nativeShareSupported = true; } } catch (e) {}"
+      x-init="(function () { try { if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') { nativeShareSupported = true; } } catch (e) {} })()"
     >
       <p class="text-base font-semibold text-gray-800">
         📤 Ready to send<% if (_bannerClient) { %> to <%= _bannerClient %><% } %>?
@@ -182,7 +182,7 @@
             data-testid="draft-send-banner-direct-email"
             x-bind:disabled="emailSending || emailSent"
             @click="emailSendTo('<%= _bannerEmailClient %>')"
-            class="inline-flex items-center gap-2 bg-brand-600 text-white font-semibold px-4 py-2 rounded-lg hover:bg-brand-700 disabled:opacity-60 disabled:cursor-not-allowed transition text-sm">
+            class="inline-flex items-center gap-2 bg-brand-600 text-white font-semibold px-4 py-2 rounded-lg hover:bg-brand-600/90 disabled:opacity-60 disabled:cursor-not-allowed transition text-sm">
             <span aria-hidden="true">📧</span>
             <span x-show="!emailSending && !emailSent">Send by email to <%= _bannerEmailClient %></span>
             <span x-show="emailSending" x-cloak>Sending…</span>
@@ -190,7 +190,7 @@
           </button>
           <p x-show="emailError" x-cloak x-text="emailError === 'no_client_email' ? 'Add a client email on this invoice first.' : emailError === 'not_configured' ? 'Email delivery is not configured yet — use another channel below.' : 'Could not send — try another channel below.'"
             data-testid="draft-send-banner-direct-email-error"
-            class="text-red-600 text-xs mt-2"></p>
+            class="text-red-700 text-xs mt-2"></p>
           <p class="text-xs text-gray-500 mt-1">One tap — we deliver the invoice to your client&rsquo;s inbox and mark it Sent.</p>
         </div>
       <% } %>
@@ -200,21 +200,21 @@
           data-share="whatsapp"
           data-testid="draft-send-banner-whatsapp"
           onclick="try { fetch('/invoices/<%= invoice.id %>/share-intent', { method: 'POST', keepalive: true, headers: { 'X-CSRF-Token': '<%= locals.csrfToken || '' %>', 'Content-Type': 'application/json', 'Accept': 'application/json' }, body: JSON.stringify({ intent: 'whatsapp' }) }).catch(function(){}); } catch (e) {}"
-          class="inline-flex items-center gap-2 bg-white border border-gray-300 text-gray-700 font-semibold px-4 py-2 rounded-lg hover:bg-green-50 hover:border-green-300 transition text-sm">
+          class="inline-flex items-center gap-2 bg-surface border border-gray-300 text-gray-700 font-semibold px-4 py-2 rounded-lg hover:bg-green-50 hover:border-green-300 transition text-sm">
           <span aria-hidden="true">💬</span><span>WhatsApp</span>
         </a>
         <a href="<%= _bannerIntents.sms %>"
           data-share="sms"
           data-testid="draft-send-banner-sms"
           onclick="try { fetch('/invoices/<%= invoice.id %>/share-intent', { method: 'POST', keepalive: true, headers: { 'X-CSRF-Token': '<%= locals.csrfToken || '' %>', 'Content-Type': 'application/json', 'Accept': 'application/json' }, body: JSON.stringify({ intent: 'sms' }) }).catch(function(){}); } catch (e) {}"
-          class="inline-flex items-center gap-2 bg-white border border-gray-300 text-gray-700 font-semibold px-4 py-2 rounded-lg hover:bg-blue-50 hover:border-blue-300 transition text-sm">
+          class="inline-flex items-center gap-2 bg-surface border border-gray-300 text-gray-700 font-semibold px-4 py-2 rounded-lg hover:bg-blue-50 hover:border-blue-300 transition text-sm">
           <span aria-hidden="true">📱</span><span>SMS</span>
         </a>
         <a href="<%= _bannerIntents.mailto %>"
           data-share="email"
           data-testid="draft-send-banner-email"
           onclick="try { fetch('/invoices/<%= invoice.id %>/share-intent', { method: 'POST', keepalive: true, headers: { 'X-CSRF-Token': '<%= locals.csrfToken || '' %>', 'Content-Type': 'application/json', 'Accept': 'application/json' }, body: JSON.stringify({ intent: 'email' }) }).catch(function(){}); } catch (e) {}"
-          class="inline-flex items-center gap-2 bg-white border border-gray-300 text-gray-700 font-semibold px-4 py-2 rounded-lg hover:bg-indigo-50 hover:border-indigo-300 transition text-sm">
+          class="inline-flex items-center gap-2 bg-surface border border-gray-300 text-gray-700 font-semibold px-4 py-2 rounded-lg hover:bg-brand-50 hover:border-brand-300 transition text-sm">
           <span aria-hidden="true">✉️</span><span>Email</span>
         </a>
         <% if (_bannerShareUrl) { %>
@@ -223,7 +223,7 @@
             data-testid="draft-send-banner-copy"
             data-share-url="<%= _bannerShareUrl %>"
             onclick="(function(btn){ try { var u = btn.getAttribute('data-share-url') || ''; fetch('/invoices/<%= invoice.id %>/share-intent', { method: 'POST', keepalive: true, headers: { 'X-CSRF-Token': '<%= locals.csrfToken || '' %>', 'Content-Type': 'application/json', 'Accept': 'application/json' }, body: JSON.stringify({ intent: 'copy' }) }).catch(function(){}); if (u && typeof navigator !== 'undefined' && navigator.clipboard && typeof navigator.clipboard.writeText === 'function') { navigator.clipboard.writeText(u).then(function(){ var prev = btn.innerHTML; btn.innerHTML = '<span>Copied!</span>'; setTimeout(function(){ btn.innerHTML = prev; }, 2000); }).catch(function(){}); } } catch (e) {} })(this)"
-            class="inline-flex items-center gap-2 bg-white border border-gray-300 text-gray-700 font-semibold px-4 py-2 rounded-lg hover:bg-gray-100 transition text-sm">
+            class="inline-flex items-center gap-2 bg-surface border border-gray-300 text-gray-700 font-semibold px-4 py-2 rounded-lg hover:bg-gray-100 transition text-sm">
             <span aria-hidden="true">🔗</span><span>Copy link</span>
           </button>
         <% } %>
@@ -232,8 +232,8 @@
           data-testid="draft-send-banner-native"
           x-show="nativeShareSupported"
           x-cloak
-          @click="try { fetch('/invoices/<%= invoice.id %>/share-intent', { method: 'POST', keepalive: true, headers: { 'X-CSRF-Token': '<%= locals.csrfToken || '' %>', 'Content-Type': 'application/json', 'Accept': 'application/json' }, body: JSON.stringify({ intent: 'native' }) }).catch(function(){}); navigator.share({ title: <%= JSON.stringify(_bannerIntents.subject || '') %>, text: <%= JSON.stringify(_bannerIntents.body || '') %>, url: <%= JSON.stringify(_bannerShareUrl || '') %> }).catch(function(){}); } catch (e) {}"
-          class="inline-flex items-center gap-2 bg-white border border-gray-300 text-gray-700 font-semibold px-4 py-2 rounded-lg hover:bg-gray-100 transition text-sm">
+          @click="(function () { try { fetch('/invoices/<%= invoice.id %>/share-intent', { method: 'POST', keepalive: true, headers: { 'X-CSRF-Token': '<%= locals.csrfToken || '' %>', 'Content-Type': 'application/json', 'Accept': 'application/json' }, body: JSON.stringify({ intent: 'native' }) }).catch(function(){}); navigator.share({ title: <%= JSON.stringify(_bannerIntents.subject || '') %>, text: <%= JSON.stringify(_bannerIntents.body || '') %>, url: <%= JSON.stringify(_bannerShareUrl || '') %> }).catch(function(){}); } catch (e) {} })()"
+          class="inline-flex items-center gap-2 bg-surface border border-gray-300 text-gray-700 font-semibold px-4 py-2 rounded-lg hover:bg-gray-100 transition text-sm">
           <span aria-hidden="true">📱</span><span>More apps&hellip;</span>
         </button>
       </div>
@@ -246,7 +246,7 @@
             data-testid="draft-send-banner-self-test-button"
             x-bind:disabled="selfSending || selfSent"
             @click="selfSendTest()"
-            class="inline-flex items-center gap-2 bg-white border border-brand-200 text-brand-700 font-semibold px-4 py-2 rounded-lg hover:bg-brand-50 disabled:opacity-60 disabled:cursor-not-allowed transition text-sm">
+            class="inline-flex items-center gap-2 bg-surface border border-brand-200 text-brand-700 font-semibold px-4 py-2 rounded-lg hover:bg-brand-50 disabled:opacity-60 disabled:cursor-not-allowed transition text-sm">
             <span aria-hidden="true">📨</span>
             <span x-show="!selfSending && !selfSent">Send a test to <%= user.email %></span>
             <span x-show="selfSending" x-cloak>Sending test&hellip;</span>
@@ -255,7 +255,7 @@
           <p x-show="selfError" x-cloak
             x-text="selfError === 'not_configured' ? 'Email delivery is not configured yet — try again later.' : selfError === 'no_owner_email' ? 'No email on file — add one in Account settings.' : 'Could not send the test — please try again.'"
             data-testid="draft-send-banner-self-test-error"
-            class="text-red-600 text-xs mt-2"></p>
+            class="text-red-700 text-xs mt-2"></p>
         </div>
       <% } %>
       <p class="text-xs text-gray-500 mt-3 flex flex-wrap gap-x-4 gap-y-1">
@@ -296,11 +296,11 @@
       <textarea name="payment_instructions" rows="3" maxlength="2000" required
         data-testid="inline-payment-instructions-input"
         placeholder="Venmo @yourhandle&#10;Zelle: you@bank.com&#10;Bank: Chase, routing 021000021, acct 1234567890"
-        class="w-full mt-3 border border-amber-200 rounded-lg px-3 py-2 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-amber-400 focus:border-amber-400"></textarea>
+        class="w-full mt-3 border border-amber-200 rounded-lg px-3 py-2 text-sm font-mono focus:outline-hidden focus:ring-2 focus:ring-amber-400 focus:border-amber-400"></textarea>
       <div class="mt-3 flex flex-wrap items-center gap-3">
         <button type="submit"
           data-testid="inline-payment-instructions-submit"
-          class="bg-amber-600 text-white font-semibold px-4 py-2 rounded-lg hover:bg-amber-700 transition text-sm">
+          class="bg-amber-600 text-white font-semibold px-4 py-2 rounded-lg hover:bg-amber-600/90 transition text-sm">
           Save payment instructions
         </button>
         <p class="text-xs text-amber-700">Shows on every invoice your client opens via a share link.</p>
@@ -370,7 +370,7 @@
           <input type="hidden" name="status" value="paid">
           <button type="submit"
             data-testid="overdue-invoice-card-mark-paid-button"
-            class="inline-flex items-center gap-2 bg-emerald-600 text-white font-semibold px-4 py-2 rounded-lg hover:bg-emerald-700 transition text-sm">
+            class="inline-flex items-center gap-2 bg-green-600 text-white font-semibold px-4 py-2 rounded-lg hover:bg-green-600/90 transition text-sm">
             <span aria-hidden="true">✅</span>
             <span>Mark as Paid</span>
           </button>
@@ -381,14 +381,14 @@
             data-share="whatsapp"
             data-testid="overdue-invoice-card-followup-whatsapp"
             onclick="try { fetch('/invoices/<%= invoice.id %>/share-intent', { method: 'POST', keepalive: true, headers: { 'X-CSRF-Token': '<%= locals.csrfToken || '' %>', 'Content-Type': 'application/json', 'Accept': 'application/json' }, body: JSON.stringify({ intent: 'whatsapp' }) }).catch(function(){}); } catch (e) {}"
-            class="inline-flex items-center gap-2 bg-white border border-red-200 text-red-900 font-semibold px-4 py-2 rounded-lg hover:bg-green-50 hover:border-green-300 transition text-sm">
+            class="inline-flex items-center gap-2 bg-surface border border-red-200 text-red-900 font-semibold px-4 py-2 rounded-lg hover:bg-green-50 hover:border-green-300 transition text-sm">
             <span aria-hidden="true">💬</span><span>WhatsApp chase</span>
           </a>
           <a href="<%= _oicIntents.sms %>"
             data-share="sms"
             data-testid="overdue-invoice-card-followup-sms"
             onclick="try { fetch('/invoices/<%= invoice.id %>/share-intent', { method: 'POST', keepalive: true, headers: { 'X-CSRF-Token': '<%= locals.csrfToken || '' %>', 'Content-Type': 'application/json', 'Accept': 'application/json' }, body: JSON.stringify({ intent: 'sms' }) }).catch(function(){}); } catch (e) {}"
-            class="inline-flex items-center gap-2 bg-white border border-red-200 text-red-900 font-semibold px-4 py-2 rounded-lg hover:bg-blue-50 hover:border-blue-300 transition text-sm">
+            class="inline-flex items-center gap-2 bg-surface border border-red-200 text-red-900 font-semibold px-4 py-2 rounded-lg hover:bg-blue-50 hover:border-blue-300 transition text-sm">
             <span aria-hidden="true">📱</span><span>SMS chase</span>
           </a>
           <% if (_oicIntents.mailto) { %>
@@ -396,7 +396,7 @@
               data-share="email"
               data-testid="overdue-invoice-card-followup-email"
               onclick="try { fetch('/invoices/<%= invoice.id %>/share-intent', { method: 'POST', keepalive: true, headers: { 'X-CSRF-Token': '<%= locals.csrfToken || '' %>', 'Content-Type': 'application/json', 'Accept': 'application/json' }, body: JSON.stringify({ intent: 'email' }) }).catch(function(){}); } catch (e) {}"
-              class="inline-flex items-center gap-2 bg-white border border-red-200 text-red-900 font-semibold px-4 py-2 rounded-lg hover:bg-indigo-50 hover:border-indigo-300 transition text-sm">
+              class="inline-flex items-center gap-2 bg-surface border border-red-200 text-red-900 font-semibold px-4 py-2 rounded-lg hover:bg-brand-50 hover:border-brand-300 transition text-sm">
               <span aria-hidden="true">✉️</span><span>Email chase</span>
             </a>
           <% } %>
@@ -405,7 +405,7 @@
             data-testid="overdue-invoice-card-followup-copy"
             data-share-url="<%= _oicIntents.url %>"
             onclick="(function(btn){ try { var u = btn.getAttribute('data-share-url') || ''; fetch('/invoices/<%= invoice.id %>/share-intent', { method: 'POST', keepalive: true, headers: { 'X-CSRF-Token': '<%= locals.csrfToken || '' %>', 'Content-Type': 'application/json', 'Accept': 'application/json' }, body: JSON.stringify({ intent: 'copy' }) }).catch(function(){}); if (u && typeof navigator !== 'undefined' && navigator.clipboard && typeof navigator.clipboard.writeText === 'function') { navigator.clipboard.writeText(u).then(function(){ var prev = btn.innerHTML; btn.innerHTML = '<span>Copied!</span>'; setTimeout(function(){ btn.innerHTML = prev; }, 2000); }).catch(function(){}); } } catch (e) {} })(this)"
-            class="inline-flex items-center gap-2 bg-white border border-red-200 text-red-900 font-semibold px-4 py-2 rounded-lg hover:bg-gray-100 transition text-sm">
+            class="inline-flex items-center gap-2 bg-surface border border-red-200 text-red-900 font-semibold px-4 py-2 rounded-lg hover:bg-gray-100 transition text-sm">
             <span aria-hidden="true">🔗</span><span>Copy link</span>
           </button>
         <% } %>
@@ -475,14 +475,14 @@
               data-share="whatsapp"
               data-testid="client-view-status-followup-whatsapp"
               onclick="try { fetch('/invoices/<%= invoice.id %>/share-intent', { method: 'POST', keepalive: true, headers: { 'X-CSRF-Token': '<%= locals.csrfToken || '' %>', 'Content-Type': 'application/json', 'Accept': 'application/json' }, body: JSON.stringify({ intent: 'whatsapp' }) }).catch(function(){}); } catch (e) {}"
-              class="inline-flex items-center gap-2 bg-white border border-amber-200 text-amber-900 font-semibold px-4 py-2 rounded-lg hover:bg-green-50 hover:border-green-300 transition text-sm">
+              class="inline-flex items-center gap-2 bg-surface border border-amber-200 text-amber-900 font-semibold px-4 py-2 rounded-lg hover:bg-green-50 hover:border-green-300 transition text-sm">
               <span aria-hidden="true">💬</span><span>WhatsApp</span>
             </a>
             <a href="<%= _cvsIntents.sms %>"
               data-share="sms"
               data-testid="client-view-status-followup-sms"
               onclick="try { fetch('/invoices/<%= invoice.id %>/share-intent', { method: 'POST', keepalive: true, headers: { 'X-CSRF-Token': '<%= locals.csrfToken || '' %>', 'Content-Type': 'application/json', 'Accept': 'application/json' }, body: JSON.stringify({ intent: 'sms' }) }).catch(function(){}); } catch (e) {}"
-              class="inline-flex items-center gap-2 bg-white border border-amber-200 text-amber-900 font-semibold px-4 py-2 rounded-lg hover:bg-blue-50 hover:border-blue-300 transition text-sm">
+              class="inline-flex items-center gap-2 bg-surface border border-amber-200 text-amber-900 font-semibold px-4 py-2 rounded-lg hover:bg-blue-50 hover:border-blue-300 transition text-sm">
               <span aria-hidden="true">📱</span><span>SMS</span>
             </a>
             <% if (_cvsIntents.mailto) { %>
@@ -490,7 +490,7 @@
                 data-share="email"
                 data-testid="client-view-status-followup-email"
                 onclick="try { fetch('/invoices/<%= invoice.id %>/share-intent', { method: 'POST', keepalive: true, headers: { 'X-CSRF-Token': '<%= locals.csrfToken || '' %>', 'Content-Type': 'application/json', 'Accept': 'application/json' }, body: JSON.stringify({ intent: 'email' }) }).catch(function(){}); } catch (e) {}"
-                class="inline-flex items-center gap-2 bg-white border border-amber-200 text-amber-900 font-semibold px-4 py-2 rounded-lg hover:bg-indigo-50 hover:border-indigo-300 transition text-sm">
+                class="inline-flex items-center gap-2 bg-surface border border-amber-200 text-amber-900 font-semibold px-4 py-2 rounded-lg hover:bg-brand-50 hover:border-brand-300 transition text-sm">
                 <span aria-hidden="true">✉️</span><span>Email again</span>
               </a>
             <% } %>
@@ -499,7 +499,7 @@
               data-testid="client-view-status-followup-copy"
               data-share-url="<%= _cvsIntents.url %>"
               onclick="(function(btn){ try { var u = btn.getAttribute('data-share-url') || ''; fetch('/invoices/<%= invoice.id %>/share-intent', { method: 'POST', keepalive: true, headers: { 'X-CSRF-Token': '<%= locals.csrfToken || '' %>', 'Content-Type': 'application/json', 'Accept': 'application/json' }, body: JSON.stringify({ intent: 'copy' }) }).catch(function(){}); if (u && typeof navigator !== 'undefined' && navigator.clipboard && typeof navigator.clipboard.writeText === 'function') { navigator.clipboard.writeText(u).then(function(){ var prev = btn.innerHTML; btn.innerHTML = '<span>Copied!</span>'; setTimeout(function(){ btn.innerHTML = prev; }, 2000); }).catch(function(){}); } } catch (e) {} })(this)"
-              class="inline-flex items-center gap-2 bg-white border border-amber-200 text-amber-900 font-semibold px-4 py-2 rounded-lg hover:bg-gray-100 transition text-sm">
+              class="inline-flex items-center gap-2 bg-surface border border-amber-200 text-amber-900 font-semibold px-4 py-2 rounded-lg hover:bg-gray-100 transition text-sm">
               <span aria-hidden="true">🔗</span><span>Copy link</span>
             </button>
           </div>
@@ -511,18 +511,18 @@
         data-view-state="viewed"
         data-view-count="<%= _cvs.viewCount %>"
         data-hours-since-last-view="<%= _cvs.hoursSinceLastView == null ? '' : _cvs.hoursSinceLastView %>"
-        class="mb-6 rounded-2xl border border-emerald-200 bg-emerald-50 px-5 py-4 print:hidden"
+        class="mb-6 rounded-2xl border border-green-200 bg-green-50 px-5 py-4 print:hidden"
         role="status"
         aria-label="Client has opened this invoice"
       >
-        <p class="text-base font-semibold text-emerald-900">
+        <p class="text-base font-semibold text-green-900">
           👀 Your client opened this invoice
           <% if (_cvs.viewCount > 1) { %>
             &middot;
             <span data-testid="client-view-status-view-count"><%= _cvs.viewCount %></span> times
           <% } %>
         </p>
-        <p class="text-sm text-emerald-800 mt-1">
+        <p class="text-sm text-green-800 mt-1">
           <% if (_cvs.hoursSinceLastView != null && _cvs.hoursSinceLastView < 1) { %>
             Last opened <span data-testid="client-view-status-last-view-relative">just now</span>.
           <% } else if (_cvs.hoursSinceLastView === 1) { %>
@@ -552,14 +552,14 @@
               data-share="whatsapp"
               data-testid="client-view-status-followup-whatsapp"
               onclick="try { fetch('/invoices/<%= invoice.id %>/share-intent', { method: 'POST', keepalive: true, headers: { 'X-CSRF-Token': '<%= locals.csrfToken || '' %>', 'Content-Type': 'application/json', 'Accept': 'application/json' }, body: JSON.stringify({ intent: 'whatsapp' }) }).catch(function(){}); } catch (e) {}"
-              class="inline-flex items-center gap-2 bg-white border border-emerald-200 text-emerald-900 font-semibold px-4 py-2 rounded-lg hover:bg-green-50 hover:border-green-300 transition text-sm">
+              class="inline-flex items-center gap-2 bg-surface border border-green-200 text-green-900 font-semibold px-4 py-2 rounded-lg hover:bg-green-50 hover:border-green-300 transition text-sm">
               <span aria-hidden="true">💬</span><span>WhatsApp nudge</span>
             </a>
             <a href="<%= _cvsIntents.sms %>"
               data-share="sms"
               data-testid="client-view-status-followup-sms"
               onclick="try { fetch('/invoices/<%= invoice.id %>/share-intent', { method: 'POST', keepalive: true, headers: { 'X-CSRF-Token': '<%= locals.csrfToken || '' %>', 'Content-Type': 'application/json', 'Accept': 'application/json' }, body: JSON.stringify({ intent: 'sms' }) }).catch(function(){}); } catch (e) {}"
-              class="inline-flex items-center gap-2 bg-white border border-emerald-200 text-emerald-900 font-semibold px-4 py-2 rounded-lg hover:bg-blue-50 hover:border-blue-300 transition text-sm">
+              class="inline-flex items-center gap-2 bg-surface border border-green-200 text-green-900 font-semibold px-4 py-2 rounded-lg hover:bg-blue-50 hover:border-blue-300 transition text-sm">
               <span aria-hidden="true">📱</span><span>SMS nudge</span>
             </a>
             <% if (_cvsIntents.mailto) { %>
@@ -567,7 +567,7 @@
                 data-share="email"
                 data-testid="client-view-status-followup-email"
                 onclick="try { fetch('/invoices/<%= invoice.id %>/share-intent', { method: 'POST', keepalive: true, headers: { 'X-CSRF-Token': '<%= locals.csrfToken || '' %>', 'Content-Type': 'application/json', 'Accept': 'application/json' }, body: JSON.stringify({ intent: 'email' }) }).catch(function(){}); } catch (e) {}"
-                class="inline-flex items-center gap-2 bg-white border border-emerald-200 text-emerald-900 font-semibold px-4 py-2 rounded-lg hover:bg-indigo-50 hover:border-indigo-300 transition text-sm">
+                class="inline-flex items-center gap-2 bg-surface border border-green-200 text-green-900 font-semibold px-4 py-2 rounded-lg hover:bg-brand-50 hover:border-brand-300 transition text-sm">
                 <span aria-hidden="true">✉️</span><span>Email nudge</span>
               </a>
             <% } %>
@@ -576,7 +576,7 @@
               data-testid="client-view-status-followup-copy"
               data-share-url="<%= _cvsIntents.url %>"
               onclick="(function(btn){ try { var u = btn.getAttribute('data-share-url') || ''; fetch('/invoices/<%= invoice.id %>/share-intent', { method: 'POST', keepalive: true, headers: { 'X-CSRF-Token': '<%= locals.csrfToken || '' %>', 'Content-Type': 'application/json', 'Accept': 'application/json' }, body: JSON.stringify({ intent: 'copy' }) }).catch(function(){}); if (u && typeof navigator !== 'undefined' && navigator.clipboard && typeof navigator.clipboard.writeText === 'function') { navigator.clipboard.writeText(u).then(function(){ var prev = btn.innerHTML; btn.innerHTML = '<span>Copied!</span>'; setTimeout(function(){ btn.innerHTML = prev; }, 2000); }).catch(function(){}); } } catch (e) {} })(this)"
-              class="inline-flex items-center gap-2 bg-white border border-emerald-200 text-emerald-900 font-semibold px-4 py-2 rounded-lg hover:bg-gray-100 transition text-sm">
+              class="inline-flex items-center gap-2 bg-surface border border-green-200 text-green-900 font-semibold px-4 py-2 rounded-lg hover:bg-gray-100 transition text-sm">
               <span aria-hidden="true">🔗</span><span>Copy link</span>
             </button>
           </div>
@@ -603,16 +603,16 @@
     <div
       data-testid="paid-next-invoice-card"
       data-paid-days-ago="<%= _pnc.paidDaysAgo == null ? '' : _pnc.paidDaysAgo %>"
-      class="mb-6 rounded-2xl border border-emerald-200 bg-emerald-50 px-5 py-4 print:hidden"
+      class="mb-6 rounded-2xl border border-green-200 bg-green-50 px-5 py-4 print:hidden"
       role="region"
       aria-label="Paid — invoice this client again"
     >
-      <p class="text-base font-semibold text-emerald-900">
+      <p class="text-base font-semibold text-green-900">
         🎉 Paid! Ready to invoice
         <span data-testid="paid-next-invoice-card-client-name"><%= _pnc.clientName %></span>
         for the next job?
       </p>
-      <p class="text-sm text-emerald-800 mt-1">
+      <p class="text-sm text-green-800 mt-1">
         <% if (_pnc.paidDaysAgo != null && _pnc.paidDaysAgo === 0) { %>
           Marked paid earlier today &mdash; strike while you&rsquo;re top of mind.
         <% } else if (_pnc.paidDaysAgo === 1) { %>
@@ -629,7 +629,7 @@
           <input type="hidden" name="_csrf" value="<%= locals.csrfToken || '' %>">
           <button type="submit"
             data-testid="paid-next-invoice-card-same-client-button"
-            class="inline-flex items-center gap-2 bg-emerald-600 text-white font-semibold px-4 py-2 rounded-lg hover:bg-emerald-700 transition text-sm">
+            class="inline-flex items-center gap-2 bg-green-600 text-white font-semibold px-4 py-2 rounded-lg hover:bg-green-600/90 transition text-sm">
             <span aria-hidden="true">📄</span>
             <span>Send <%= _pnc.clientName %> their next invoice &rarr;</span>
           </button>
@@ -640,7 +640,7 @@
           <input type="hidden" name="client_scope" value="new_client">
           <button type="submit"
             data-testid="paid-next-invoice-card-new-client-button"
-            class="inline-flex items-center gap-2 bg-white border border-emerald-200 text-emerald-900 font-semibold px-4 py-2 rounded-lg hover:bg-emerald-100 transition text-sm">
+            class="inline-flex items-center gap-2 bg-surface border border-green-200 text-green-900 font-semibold px-4 py-2 rounded-lg hover:bg-green-100 transition text-sm">
             <span aria-hidden="true">👤</span>
             <span>Or use these items for a new client &rarr;</span>
           </button>
@@ -650,7 +650,7 @@
   <% } %>
 
   <!-- Invoice preview card -->
-  <div class="bg-white rounded-2xl border border-gray-200 shadow-sm p-8 md:p-12">
+  <div class="bg-surface rounded-2xl border border-gray-200 shadow-sm p-8 md:p-12">
     <!-- Header -->
     <div class="flex justify-between items-start mb-10">
       <div>
@@ -666,7 +666,7 @@
         <% } %>
       </div>
       <div class="text-right">
-        <div class="text-3xl font-extrabold text-brand-600">INVOICE</div>
+        <div class="text-3xl font-extrabold text-brand-700">INVOICE</div>
         <div class="text-gray-500 text-sm mt-1">#<%= invoice.invoice_number %></div>
       </div>
     </div>
@@ -773,7 +773,7 @@
          fails (rare) or the page is rendered without the prefetched share.
          Free users see a tailored sub-line about the missing pay button so
          the Pro upgrade pressure rides every share. -->
-    <% const _shareIsPaidOwner = user.plan === 'pro' || user.plan === 'agency'; %>
+    <% const _shareIsPaidOwner = ['pro', 'business', 'agency'].includes(user.plan); %>
     <%
       const _prefShare = (locals.prefetchedShare && typeof locals.prefetchedShare === 'object'
         && locals.prefetchedShare.url) ? locals.prefetchedShare : null;
@@ -790,8 +790,8 @@
         data-prefetch-url="<%= _prefUrl %>"
         data-prefetch-intents="<%= _prefIntentsJson %>"
         data-prefetch-followup="<%= _prefFollowUpJson %>"
-        x-data="{ url: '', copied: false, loading: false, error: '', intents: null, followUpIntents: null, nativeShareSupported: false, emailSending: false, emailSent: false, emailError: '', qrOpen: false, qrRendered: false, qrError: '', fireIntent(kind) { try { fetch('/invoices/<%= invoice.id %>/share-intent', { method: 'POST', keepalive: true, headers: { 'X-CSRF-Token': '<%= locals.csrfToken || '' %>', 'Content-Type': 'application/json', 'Accept': 'application/json' }, body: JSON.stringify({ intent: kind }) }).catch(() => {}); } catch (e) {} }, nativeShare(data) { try { if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') { navigator.share(data).catch(() => {}); } } catch (e) {} }, emailSendDirect() { try { this.emailSending = true; this.emailError = ''; fetch('/invoices/<%= invoice.id %>/email-client', { method: 'POST', headers: { 'X-CSRF-Token': '<%= locals.csrfToken || '' %>', 'Accept': 'application/json' } }).then(r => r.json().then(d => ({ ok: r.ok, status: r.status, data: d }))).then(res => { if (res.ok && res.data && res.data.ok) { this.emailSending = false; this.emailSent = true; setTimeout(() => { try { window.location.reload(); } catch (e) {} }, 1200); } else { this.emailSending = false; this.emailError = (res.data && res.data.error) || 'send_failed'; } }).catch(() => { this.emailSending = false; this.emailError = 'network_error'; }); } catch (e) { this.emailSending = false; this.emailError = 'js_error'; } }, revealQr() { if (this.qrOpen) { this.qrOpen = false; return; } if (!this.url) { this.qrError = 'no_url'; return; } this.qrOpen = true; if (this.qrRendered) return; try { this.fireIntent('qr'); } catch (e) {} var self = this; var paint = function () { try { var el = document.getElementById('owner-share-qr-<%= invoice.id %>'); if (!el || typeof window.QRCode === 'undefined' || !self.url) { self.qrError = 'qr_unavailable'; return; } window.QRCode.toString(self.url, { type: 'svg', margin: 1, width: 200 }, function (err, svg) { if (err || !svg) { self.qrError = 'qr_render_failed'; return; } el.innerHTML = svg; self.qrRendered = true; self.qrError = ''; }); } catch (e) { self.qrError = 'qr_render_failed'; } }; if (typeof window.QRCode !== 'undefined') { paint(); return; } var s = document.createElement('script'); s.src = 'https://cdn.jsdelivr.net/npm/qrcode@1.5.3/build/qrcode.min.js'; s.async = true; s.onload = paint; s.onerror = function () { self.qrError = 'qr_script_load_failed'; }; document.head.appendChild(s); } }"
-        x-init="try { if ($el.dataset.prefetchUrl) { url = $el.dataset.prefetchUrl; } if ($el.dataset.prefetchIntents) { intents = JSON.parse($el.dataset.prefetchIntents); } if ($el.dataset.prefetchFollowup) { followUpIntents = JSON.parse($el.dataset.prefetchFollowup); } if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') { nativeShareSupported = true; } } catch (e) {}">
+        x-data="{ url: '', copied: false, loading: false, error: '', intents: null, followUpIntents: null, nativeShareSupported: false, emailSending: false, emailSent: false, emailError: '', qrOpen: false, qrRendered: false, qrError: '', fireIntent(kind) { try { fetch('/invoices/<%= invoice.id %>/share-intent', { method: 'POST', keepalive: true, headers: { 'X-CSRF-Token': '<%= locals.csrfToken || '' %>', 'Content-Type': 'application/json', 'Accept': 'application/json' }, body: JSON.stringify({ intent: kind }) }).catch(() => {}); } catch (e) {} }, nativeShare(data) { try { if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') { navigator.share(data).catch(() => {}); } } catch (e) {} }, emailSendDirect() { try { this.emailSending = true; this.emailError = ''; fetch('/invoices/<%= invoice.id %>/email-client', { method: 'POST', headers: { 'X-CSRF-Token': '<%= locals.csrfToken || '' %>', 'Accept': 'application/json' } }).then(r => r.json().then(d => ({ ok: r.ok, status: r.status, data: d }))).then(res => { if (res.ok && res.data && res.data.ok) { this.emailSending = false; this.emailSent = true; setTimeout(() => { try { window.location.reload(); } catch (e) {} }, 1200); } else { this.emailSending = false; this.emailError = (res.data && res.data.error) || 'send_failed'; } }).catch(() => { this.emailSending = false; this.emailError = 'network_error'; }); } catch (e) { this.emailSending = false; this.emailError = 'js_error'; } }, revealQr() { if (this.qrOpen) { this.qrOpen = false; return; } if (!this.url) { this.qrError = 'no_url'; return; } this.qrOpen = true; if (this.qrRendered) return; try { this.fireIntent('qr'); } catch (e) {} var self = this; var paint = function () { try { var el = document.getElementById('owner-share-qr-<%= invoice.id %>'); if (!el || typeof window.QRCode === 'undefined' || !self.url) { self.qrError = 'qr_unavailable'; return; } window.QRCode.toString(self.url, { type: 'svg', margin: 1, width: 200 }, function (err, svg) { if (err || !svg) { self.qrError = 'qr_render_failed'; return; } el.innerHTML = svg; self.qrRendered = true; self.qrError = ''; }); } catch (e) { self.qrError = 'qr_render_failed'; } }; if (typeof window.QRCode !== 'undefined') { paint(); return; } var s = document.createElement('script'); s.src = '<%= locals.asset ? asset('qrcode.js') : '/assets/qrcode.js' %>'; s.async = true; s.onload = paint; s.onerror = function () { self.qrError = 'qr_script_load_failed'; }; document.head.appendChild(s); } }"
+        x-init="(function () { try { if ($el.dataset.prefetchUrl) { url = $el.dataset.prefetchUrl; } if ($el.dataset.prefetchIntents) { intents = JSON.parse($el.dataset.prefetchIntents); } if ($el.dataset.prefetchFollowup) { followUpIntents = JSON.parse($el.dataset.prefetchFollowup); } if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') { nativeShareSupported = true; } } catch (e) {} })()">
         <p class="text-xs font-semibold text-gray-400 uppercase tracking-wide mb-2">Public share link</p>
         <% if (_shareIsPaidOwner) { %>
           <p class="text-gray-500 text-sm mb-3">Send your client a tokenized URL that opens this invoice in their browser — no login required. They see your branding and the pay button.</p>
@@ -816,7 +816,7 @@
           <button type="button"
             data-testid="public-share-generate"
             @click="loading = true; error = ''; fetch('/invoices/<%= invoice.id %>/share', { method: 'POST', headers: { 'X-CSRF-Token': '<%= locals.csrfToken || '' %>', 'Accept': 'application/json' } }).then(r => r.ok ? r.json() : Promise.reject(new Error('http_' + r.status))).then(data => { url = data.url || ''; intents = data.shareIntents || null; followUpIntents = data.followUpIntents || null; loading = false; }).catch(e => { error = 'Could not generate link — try again.'; loading = false; })"
-            class="bg-brand-600 text-white text-sm font-semibold px-4 py-2 rounded-lg hover:bg-brand-700 transition disabled:opacity-50"
+            class="bg-brand-600 text-white text-sm font-semibold px-4 py-2 rounded-lg hover:bg-brand-600/90 transition disabled:opacity-50"
             :disabled="loading">
             <span x-show="!loading">🔗 Generate share link</span>
             <span x-show="loading">Generating…</span>
@@ -832,7 +832,7 @@
             @click="fireIntent('copy'); navigator.clipboard.writeText(url).then(() => { copied = true; setTimeout(() => copied = false, 2000); })"
             class="border border-gray-300 text-gray-700 font-semibold px-4 py-2 rounded-lg hover:bg-gray-50 transition text-sm">
             <span x-show="!copied">Copy</span>
-            <span x-show="copied" class="text-green-600">Copied!</span>
+            <span x-show="copied" class="text-green-700">Copied!</span>
           </button>
           <a x-bind:href="url" target="_blank" rel="noopener"
             title="Open the client view in a new tab"
@@ -840,7 +840,7 @@
             Preview ↗
           </a>
         </div>
-        <p x-show="error" x-text="error" class="text-red-600 text-xs mt-2"></p>
+        <p x-show="error" x-text="error" class="text-red-700 text-xs mt-2"></p>
         <!-- Share-intent buttons: collapse the "now I have the URL, open
              WhatsApp, paste, type something" step into one tap. Hrefs are
              server-computed in POST /invoices/:id/share so encoding +
@@ -856,7 +856,7 @@
                 x-bind:disabled="emailSending || emailSent"
                 @click="emailSendDirect()"
                 title="Send the invoice directly to your client's inbox from DecentInvoice — no mailto: roundtrip"
-                class="inline-flex items-center gap-2 bg-brand-600 text-white font-semibold px-4 py-2 rounded-lg hover:bg-brand-700 disabled:opacity-60 disabled:cursor-not-allowed transition text-sm">
+                class="inline-flex items-center gap-2 bg-brand-600 text-white font-semibold px-4 py-2 rounded-lg hover:bg-brand-600/90 disabled:opacity-60 disabled:cursor-not-allowed transition text-sm">
                 <span aria-hidden="true">📧</span>
                 <span x-show="!emailSending && !emailSent">Send by email to <%= invoice.client_email %></span>
                 <span x-show="emailSending" x-cloak>Sending…</span>
@@ -864,7 +864,7 @@
               </button>
               <p x-show="emailError" x-cloak x-text="emailError === 'no_client_email' ? 'Add a client email on this invoice first.' : emailError === 'not_configured' ? 'Email delivery is not configured yet — use another channel below.' : 'Could not send — try another channel below.'"
                 data-testid="public-share-direct-email-error"
-                class="text-red-600 text-xs mt-2"></p>
+                class="text-red-700 text-xs mt-2"></p>
               <p class="text-xs text-gray-500 mt-1">One tap — we deliver the invoice straight to your client and mark it Sent.</p>
             </div>
           <% } %>
@@ -889,7 +889,7 @@
               data-share="email"
               @click="fireIntent('email')"
               title="Open your email client with a prefilled message"
-              class="inline-flex items-center gap-2 border border-gray-300 text-gray-700 font-semibold px-4 py-2 rounded-lg hover:bg-indigo-50 hover:border-indigo-300 transition text-sm">
+              class="inline-flex items-center gap-2 border border-gray-300 text-gray-700 font-semibold px-4 py-2 rounded-lg hover:bg-brand-50 hover:border-brand-300 transition text-sm">
               <span aria-hidden="true">✉️</span>
               <span>Email</span>
             </a>
@@ -900,7 +900,7 @@
               data-testid="public-share-native"
               @click="fireIntent('native'); nativeShare({ title: (intents && intents.subject) || '', text: (intents && intents.body) || '', url: url })"
               title="Open your device's share menu — pick Telegram, Signal, Slack, Messenger, and more"
-              class="inline-flex items-center gap-2 border border-gray-300 text-gray-700 font-semibold px-4 py-2 rounded-lg hover:bg-purple-50 hover:border-purple-300 transition text-sm">
+              class="inline-flex items-center gap-2 border border-gray-300 text-gray-700 font-semibold px-4 py-2 rounded-lg hover:bg-blue-50 hover:border-blue-300 transition text-sm">
               <span aria-hidden="true">📤</span>
               <span>Share via…</span>
             </button>
@@ -933,7 +933,7 @@
           </button>
           <div x-show="qrOpen" x-cloak class="mt-4"
             data-testid="public-share-qr-panel">
-            <div class="inline-flex flex-col items-center gap-2 p-4 rounded-lg border border-gray-200 bg-white">
+            <div class="inline-flex flex-col items-center gap-2 p-4 rounded-lg border border-gray-200 bg-surface">
               <div id="owner-share-qr-<%= invoice.id %>"
                 data-testid="public-share-qr-image"
                 class="w-[200px] h-[200px] flex items-center justify-center text-gray-300 text-xs"
@@ -941,7 +941,7 @@
                 Loading…
               </div>
               <p x-show="qrError" x-cloak data-testid="public-share-qr-error"
-                class="text-red-600 text-xs max-w-[220px] text-center">
+                class="text-red-700 text-xs max-w-[220px] text-center">
                 Could not load the QR — copy the link above instead.
               </p>
               <p class="text-gray-500 text-xs max-w-[220px] text-center">
@@ -986,7 +986,7 @@
                 data-share="followup-email"
                 @click="fireIntent('email')"
                 title="Open your email client with a follow-up message"
-                class="inline-flex items-center gap-2 border border-gray-300 text-gray-700 font-semibold px-4 py-2 rounded-lg hover:bg-indigo-50 hover:border-indigo-300 transition text-sm">
+                class="inline-flex items-center gap-2 border border-gray-300 text-gray-700 font-semibold px-4 py-2 rounded-lg hover:bg-brand-50 hover:border-brand-300 transition text-sm">
                 <span aria-hidden="true">✉️</span>
                 <span>Email follow-up</span>
               </a>
@@ -1002,7 +1002,7 @@
       </div>
 
     <!-- Payment Link (Pro) -->
-    <% if (invoice.payment_link_url && user.plan === 'pro') { %>
+    <% if (invoice.payment_link_url && user.plan !== 'free') { %>
       <%
         const methods = (typeof paymentMethods !== 'undefined' && Array.isArray(paymentMethods)) ? paymentMethods : ['card'];
         const labelFor = { card: 'card', us_bank_account: 'US bank transfer (ACH)', sepa_debit: 'SEPA Direct Debit', au_becs_debit: 'BECS Direct Debit', bacs_debit: 'BACS Direct Debit', acss_debit: 'Pre-authorised debit', link: 'Stripe Link' };
@@ -1035,7 +1035,7 @@
       %>
       <div class="border-t border-gray-100 pt-6 mb-6"
         x-data="{ copied: false, nativeShareSupported: false, fireIntent(kind) { try { fetch('/invoices/<%= invoice.id %>/share-intent', { method: 'POST', keepalive: true, headers: { 'X-CSRF-Token': '<%= locals.csrfToken || '' %>', 'Content-Type': 'application/json', 'Accept': 'application/json' }, body: JSON.stringify({ intent: kind }) }).catch(() => {}); } catch (e) {} }, nativeShare(data) { try { if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') { navigator.share(data).catch(() => {}); } } catch (e) {} } }"
-        x-init="try { if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') { nativeShareSupported = true; } } catch (e) {}">
+        x-init="(function () { try { if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') { nativeShareSupported = true; } } catch (e) {} })()">
         <p class="text-xs font-semibold text-gray-400 uppercase tracking-wide mb-2">Payment Link</p>
         <p class="text-gray-500 text-sm mb-1">Send this secure Stripe link to your client so they can pay in one click.</p>
         <p class="text-gray-400 text-xs mb-3">Clients can pay via <%= methodCopy %>.</p>
@@ -1048,7 +1048,7 @@
             @click="fireIntent('copy'); navigator.clipboard.writeText($root.querySelector('[data-pay-link-url]').dataset.payLinkUrl).then(() => { copied = true; setTimeout(() => copied = false, 2000); })"
             class="border border-gray-300 text-gray-700 font-semibold px-4 py-2 rounded-lg hover:bg-gray-50 transition text-sm">
             <span x-show="!copied">Copy</span>
-            <span x-show="copied" class="text-green-600">Copied!</span>
+            <span x-show="copied" class="text-green-700">Copied!</span>
           </button>
           <a href="<%= invoice.payment_link_url %>" target="_blank" rel="noopener"
             title="Open the Stripe payment page your client will see"
@@ -1084,7 +1084,7 @@
               data-share="email"
               @click="fireIntent('email')"
               title="Open your email client with a prefilled message"
-              class="inline-flex items-center gap-2 border border-gray-300 text-gray-700 font-semibold px-4 py-2 rounded-lg hover:bg-indigo-50 hover:border-indigo-300 transition text-sm">
+              class="inline-flex items-center gap-2 border border-gray-300 text-gray-700 font-semibold px-4 py-2 rounded-lg hover:bg-brand-50 hover:border-brand-300 transition text-sm">
               <span aria-hidden="true">✉️</span>
               <span>Email</span>
             </a>
@@ -1095,7 +1095,7 @@
               data-testid="pay-link-share-native"
               @click="fireIntent('native'); nativeShare({ title: <%= JSON.stringify(shareSubject) %>, text: <%= JSON.stringify(shareBody) %>, url: <%= JSON.stringify(invoice.payment_link_url) %> })"
               title="Open your device's share menu — pick Telegram, Signal, Slack, Messenger, and more"
-              class="inline-flex items-center gap-2 border border-gray-300 text-gray-700 font-semibold px-4 py-2 rounded-lg hover:bg-purple-50 hover:border-purple-300 transition text-sm">
+              class="inline-flex items-center gap-2 border border-gray-300 text-gray-700 font-semibold px-4 py-2 rounded-lg hover:bg-blue-50 hover:border-blue-300 transition text-sm">
               <span aria-hidden="true">📤</span>
               <span>Share via…</span>
             </button>

@@ -1,0 +1,30 @@
+<%
+  // Money collected per month. One series, so no legend; the values are also
+  // in a visually hidden table.
+  const axis = (n) => sym + (n >= 1000 ? (n / 1000).toLocaleString('en-US', { maximumFractionDigits: 1 }) + 'k' : n.toLocaleString('en-US'));
+-%>
+<section class="card flex flex-col p-5" aria-labelledby="chart-heading" data-testid="revenue-chart">
+  <div class="mb-5 flex flex-wrap items-baseline justify-between gap-x-4">
+    <h2 id="chart-heading" class="text-sm font-semibold text-gray-900">Collected by month</h2>
+    <p class="text-sm text-gray-600"><span class="num font-medium text-gray-900"><%= money(chart.total) %></span> in the last 12 months</p>
+  </div>
+  <div class="chart" aria-hidden="true">
+    <div class="chart-axis num">
+      <% [1, 0.5, 0].forEach((f) => { %><span style="bottom: <%= f * 100 %>%"><%= axis(chart.max * f) %></span><% }) %>
+    </div>
+    <div class="chart-plot">
+      <% [1, 0.5].forEach((f) => { %><i class="chart-grid" style="bottom: <%= f * 100 %>%"></i><% }) %>
+      <% chart.months.forEach((m, i) => { %>
+        <div class="chart-col" data-edge="<%= i < 2 ? 'start' : i > 9 ? 'end' : '' %>">
+          <span class="chart-bar" style="height: <%= (m.total / chart.max) * 100 %>%"></span>
+          <span class="chart-label"><%= m.label %></span>
+          <span class="chart-tip"><b class="num"><%= money(m.total) %></b><%= m.longLabel %>, <%= m.count %> invoice<%= m.count === 1 ? '' : 's' %></span>
+        </div>
+      <% }) %>
+    </div>
+  </div>
+  <table class="sr-only">
+    <caption>Money collected by month</caption>
+    <tbody><% chart.months.forEach((m) => { %><tr><td><%= m.longLabel %></td><td><%= money(m.total) %></td></tr><% }) %></tbody>
+  </table>
+</section>

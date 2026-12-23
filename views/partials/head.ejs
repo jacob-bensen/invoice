@@ -33,7 +33,7 @@
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="icon" type="image/svg+xml" href="/icon.svg">
   <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-  <meta name="theme-color" content="#4f46e5">
+  <meta name="theme-color" content="#0f6d4f">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -48,24 +48,24 @@
   <meta name="twitter:title" content="<%= __ogTitle %>">
   <meta name="twitter:description" content="<%= __ogDescription %>">
   <meta name="twitter:image" content="<%= __ogImage %>">
-  <script src="https://cdn.tailwindcss.com"></script>
+  <%
+    // Rendered outside the server (tests), locals.asset is absent.
+    const __asset = locals.asset || ((name) => '/assets/' + name);
+    const __app = Boolean(locals.user) && !locals.publicPage;
+  %>
+  <link rel="preload" href="/assets/geist.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="<%= __asset('app.css') %>">
+  <% if (__app) { %>
   <script>
-    tailwind.config = {
-      theme: {
-        extend: {
-          colors: {
-            brand: {
-              50: '#eef2ff', 100: '#e0e7ff', 500: '#6366f1',
-              600: '#4f46e5', 700: '#4338ca', 800: '#3730a3'
-            }
-          }
-        }
-      }
-    }
+    (function () {
+      var saved = null;
+      try { saved = localStorage.getItem('theme'); } catch (e) {}
+      var dark = saved ? saved === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+      document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+    })();
   </script>
-  <style>
-    [x-cloak] { display: none !important; }
-  </style>
-  <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+  <% } %>
+  <script defer src="<%= __asset('app.js') %>"></script>
+  <script defer src="<%= __asset('alpine.js') %>"></script>
 </head>
-<body class="bg-gray-50 text-gray-800 antialiased">
+<body class="<%= __app ? 'app ' : '' %>bg-canvas text-gray-800 antialiased">

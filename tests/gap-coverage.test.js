@@ -452,11 +452,11 @@ async function testDashboardRefreshesSessionPlanFromDb() {
 
   const res = await request(app, 'GET', '/invoices/');
   assert.strictEqual(res.status, 200, 'dashboard must return 200');
-  // dashboard.ejs: "Pro plan · Unlimited invoices" when user.plan !== 'free'.
+  // The dashboard shows an upgrade link only to free users.
   // The rendered `user` variable comes from db.getUserById(), not req.session.user,
   // so the DB-authoritative plan overrides the stale session value.
-  assert.ok(res.body.includes('Pro plan'),
-    'dashboard must render the DB-authoritative plan ("Pro plan") even when ' +
+  assert.ok(!res.body.includes('Upgrade for unlimited'),
+    'dashboard must render the DB-authoritative plan (no upgrade link) even when ' +
     'the session still shows the old plan — ensures dunning changes are visible on next load');
 }
 

@@ -1,0 +1,75 @@
+<%
+  // An unpaid invoice worth following up on. Used for the live-view,
+  // viewed-but-unpaid, never-opened and overdue prompts, which differ only in
+  // wording and icon. `prefix` is the data-testid prefix.
+  const t = (name) => prefix + '-' + name;
+  const name = p.clientName;
+  const intents = p.followUpIntents || p.shareIntents;
+  const days = (n) => (n === 1 ? 'day' : 'days');
+  const kinds = {
+    'recent-view': { icon: 'eye', tone: 'bg-blue-50 text-blue-700', label: 'Client is looking at your invoice right now', after: ' is looking at your invoice right now', none: 'Your client is looking at your invoice right now', link: 'open-link' },
+    'client-viewed-followup': { icon: 'eye', tone: 'bg-blue-50 text-blue-700', label: 'Client opened your invoice — send a follow-up', after: " opened your invoice but hasn't paid yet", none: "Your client opened your invoice but hasn't paid yet", link: 'cta' },
+    'sent-not-viewed': { icon: 'clock', tone: 'bg-amber-50 text-amber-700', label: "Client hasn't opened your invoice — try another channel", after: " hasn't opened your invoice yet", none: "Your client hasn't opened your invoice yet", link: 'cta' },
+    'overdue': { icon: 'alert', tone: 'bg-red-50 text-red-700', label: 'Invoice past due — chase it now', after: "'s invoice is past due", none: 'Your invoice is past due', link: 'cta' }
+  };
+  const k = kinds[prefix];
+  const daysAgo = p.daysAgo;
+%>
+<div
+  data-testid="<%= t('prompt') %>" class="attn print:hidden"
+  data-invoice-id="<%= p.id %>"
+  <% if (prefix === 'recent-view') { %>data-minutes-ago="<%= p.minutesAgo %>"<% } %>
+  <% if (prefix === 'overdue') { %>data-days-past-due="<%= p.daysPastDue %>"<% } %>
+  <% if (daysAgo !== undefined) { %>data-days-ago="<%= daysAgo %>"<% } %>
+  <% if (p.viewCount !== undefined) { %>data-view-count="<%= p.viewCount %>"<% } %>
+  role="region"
+  aria-label="<%= k.label %>"
+>
+  <span class="attn-icon <%= k.tone %>"><%- include('../icon', { name: k.icon }) %></span>
+  <div class="attn-text">
+    <p class="attn-title">
+      <% if (prefix === 'recent-view') { %><span data-testid="recent-view-live-dot" class="mr-1 inline-block size-2 animate-pulse rounded-full bg-blue-500 align-middle" aria-hidden="true"></span><% } %>
+      <% if (name) { %><strong data-testid="<%= t('client-name') %>"><%= name %></strong><%- k.after %><% } else { %><%- k.none %><% } %>
+    </p>
+    <p class="attn-detail">
+      <a href="/invoices/<%= p.id %>" class="attn-link" data-testid="<%= t(k.link) %>"><span data-testid="<%= t('invoice-number') %>"><%= p.invoiceNumber %></span></a>
+      (<%= sym %><span data-testid="<%= t('total') %>"><%= p.total.toFixed(2) %></span>)
+      <% if (prefix === 'recent-view') { %>
+        was opened <span data-testid="recent-view-minutes-ago"><%= p.minutesAgo <= 1 ? 'just now' : p.minutesAgo + 'm ago' %></span><% if (p.viewCount > 1) { %>, opened <span data-testid="recent-view-view-count"><%= p.viewCount %></span> times total<% } %>
+      <% } else if (prefix === 'client-viewed-followup') { %>
+        was viewed <span data-testid="client-viewed-followup-days-ago"><%= daysAgo %></span> <%= days(daysAgo) %> ago<% if (p.viewCount > 1) { %>, opened <span data-testid="client-viewed-followup-view-count"><%= p.viewCount %></span> times<% } %>
+      <% } else if (prefix === 'sent-not-viewed') { %>
+        was sent <span data-testid="sent-not-viewed-days-ago"><%= daysAgo %></span> <%= days(daysAgo) %> ago with zero opens. It may be in spam, so try another channel.
+      <% } else { %>
+        is <span data-testid="overdue-days-past-due"><%= p.daysPastDue %></span> <%= days(p.daysPastDue) %> past due
+      <% } %>
+    </p>
+    <% if (prefix === 'overdue' && p.clientEmail) { %>
+      <p data-testid="overdue-send-reminder-status" class="mt-1 text-sm text-gray-700" role="status" hidden></p>
+    <% } %>
+    <% if (intents && intents.url) { %>
+      <div class="channels" data-testid="<%= t('share-intents') %>">
+        <%- include('../share-buttons', { tid: (c) => t('share-' + c), invoiceId: p.id, intents, shareUrl: intents.url }) %>
+      </div>
+    <% } %>
+  </div>
+  <div class="attn-actions">
+    <% if (prefix === 'overdue' && p.clientEmail) { %>
+      <div data-testid="overdue-send-reminder-wrapper" class="print:hidden">
+        <button type="button" class="btn btn-primary disabled:opacity-50 disabled:cursor-not-allowed"
+          data-testid="overdue-send-reminder"
+          data-invoice-id="<%= p.id %>"
+          data-csrf="<%= locals.csrfToken || '' %>"
+          data-client-email="<%= p.clientEmail %>"
+          title="Send reminder via DecentInvoice (to <%= p.clientEmail %>)"
+          onclick="(function(btn){ if (btn.disabled) return; btn.disabled = true; var prev = btn.innerHTML; btn.textContent = 'Sending…'; var status = document.querySelector('[data-testid=\'overdue-send-reminder-status\']'); fetch('/invoices/' + btn.getAttribute('data-invoice-id') + '/send-reminder', { method: 'POST', headers: { 'X-CSRF-Token': btn.getAttribute('data-csrf'), 'Content-Type': 'application/json', 'Accept': 'application/json' } }).then(function(r){ return r.json().then(function(j){ return { status: r.status, body: j }; }); }).then(function(res){ if (res.status === 200 && res.body && res.body.ok) { btn.textContent = '✓ Sent'; if (status) { status.hidden = false; status.textContent = 'Reminder sent to ' + (res.body.sent_to || btn.getAttribute('data-client-email')) + '. You can send again in 48 hours.'; } } else { btn.disabled = false; btn.innerHTML = prev; if (status) { status.hidden = false; status.textContent = res.body && res.body.error === 'cooldown' ? 'Already sent in the last 48 hours.' : res.body && res.body.error === 'not_configured' ? 'Email sending is not configured yet.' : 'Could not send the reminder. Try again or use one of the other channels.'; } } }).catch(function(){ btn.disabled = false; btn.innerHTML = prev; if (status) { status.hidden = false; status.textContent = 'Network error. Try again.'; } }); })(this)"
+        ><%- include('../icon', { name: 'send' }) %><span>Send reminder</span></button>
+      </div>
+    <% } %>
+    <form action="/invoices/<%= p.id %>/status" method="POST">
+      <input type="hidden" name="_csrf" value="<%= locals.csrfToken || '' %>">
+      <input type="hidden" name="status" value="paid">
+      <button type="submit" class="btn btn-secondary" data-testid="<%= t('mark-paid') %>">Mark as paid</button>
+    </form>
+  </div>
+</div>

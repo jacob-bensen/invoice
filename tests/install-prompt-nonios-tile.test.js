@@ -29,6 +29,7 @@ const ejs = require('ejs');
 const VIEWS = path.join(__dirname, '..', 'views');
 const dashboardTplPath = path.join(VIEWS, 'dashboard.ejs');
 const dashboardTpl = fs.readFileSync(dashboardTplPath, 'utf8');
+const installTpl = fs.readFileSync(path.join(VIEWS, 'partials/dashboard/install.ejs'), 'utf8');
 
 const tests = [];
 function test(name, fn) { tests.push({ name, fn }); }
@@ -143,17 +144,17 @@ test('view: iOS tile and non-iOS tile both present and side-by-side', () => {
 // ---- Layer 2: factory --------------------------------------------------
 
 function extractNonIosFactory() {
-  const start = dashboardTpl.indexOf('function installPromptTileNonIOS()');
-  assert.ok(start >= 0, 'must find installPromptTileNonIOS() in dashboard.ejs');
-  const bodyOpen = dashboardTpl.indexOf('{', start);
+  const start = installTpl.indexOf('function installPromptTileNonIOS()');
+  assert.ok(start >= 0, 'must find installPromptTileNonIOS() in install.ejs');
+  const bodyOpen = installTpl.indexOf('{', start);
   assert.ok(bodyOpen > 0);
   let depth = 0;
-  for (let i = bodyOpen; i < dashboardTpl.length; i++) {
-    const c = dashboardTpl[i];
+  for (let i = bodyOpen; i < installTpl.length; i++) {
+    const c = installTpl[i];
     if (c === '{') depth++;
     else if (c === '}') {
       depth--;
-      if (depth === 0) return dashboardTpl.slice(start, i + 1);
+      if (depth === 0) return installTpl.slice(start, i + 1);
     }
   }
   throw new Error('unbalanced braces in installPromptTileNonIOS()');

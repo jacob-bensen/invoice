@@ -1,0 +1,32 @@
+<%
+  // One-tap share channels for an invoice. Every tap reports to
+  // POST /invoices/:id/share-intent, which marks a draft as sent.
+  //   tid(channel)  data-testid for a channel
+  //   invoiceId, intents { whatsapp, sms, mailto, subject, body }, shareUrl
+  //   email   false hides the mailto: button
+  //   native  true adds the system share sheet; the enclosing x-data scope
+  //           must define nativeShareSupported
+  const csrf = escapeFn(locals.csrfToken || '');
+  const id = escapeFn(invoiceId);
+  const ping = (channel) => `fetch('/invoices/${id}/share-intent', { method: 'POST', keepalive: true, headers: { 'X-CSRF-Token': '${csrf}', 'Content-Type': 'application/json', 'Accept': 'application/json' }, body: JSON.stringify({ intent: '${channel}' }) }).catch(function(){});`;
+  const cls = 'channel';
+-%>
+<a href="<%= intents.whatsapp %>" target="_blank" rel="noopener" class="<%= cls %>"
+  data-share="whatsapp" data-testid="<%= tid('whatsapp') %>"
+  onclick="try { <%- ping('whatsapp') %> } catch (e) {}"><%- include('icon', { name: 'message' }) %><span>WhatsApp</span></a>
+<a href="<%= intents.sms %>" class="<%= cls %>"
+  data-share="sms" data-testid="<%= tid('sms') %>"
+  onclick="try { <%- ping('sms') %> } catch (e) {}"><%- include('icon', { name: 'phone' }) %><span>SMS</span></a>
+<% if (intents.mailto && locals.email !== false) { %>
+<a href="<%= intents.mailto %>" class="<%= cls %>"
+  data-share="email" data-testid="<%= tid('email') %>"
+  onclick="try { <%- ping('email') %> } catch (e) {}"><%- include('icon', { name: 'mail' }) %><span>Email</span></a>
+<% } %>
+<button type="button" class="<%= cls %>"
+  data-share="copy" data-testid="<%= tid('copy') %>" data-share-url="<%= shareUrl %>"
+  onclick="(function(btn){ try { var u = btn.getAttribute('data-share-url') || ''; <%- ping('copy') %> if (u && typeof navigator !== 'undefined' && navigator.clipboard && typeof navigator.clipboard.writeText === 'function') { navigator.clipboard.writeText(u).then(function(){ var prev = btn.innerHTML; btn.innerHTML = '<span>Copied!</span>'; setTimeout(function(){ btn.innerHTML = prev; }, 2000); }).catch(function(){}); } } catch (e) {} })(this)"><%- include('icon', { name: 'link' }) %><span>Copy link</span></button>
+<% if (locals.native) { %>
+<button type="button" class="<%= cls %>" x-show="nativeShareSupported" x-cloak
+  data-share="native" data-testid="<%= tid('native') %>"
+  @click="(function () { try { <%- ping('native') %> navigator.share({ title: <%= JSON.stringify(intents.subject || '') %>, text: <%= JSON.stringify(intents.body || '') %>, url: <%= JSON.stringify(shareUrl || '') %> }).catch(function(){}); } catch (e) {} })()"><%- include('icon', { name: 'share' }) %><span>More apps</span></button>
+<% } %>

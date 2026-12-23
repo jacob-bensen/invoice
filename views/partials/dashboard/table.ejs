@@ -1,0 +1,233 @@
+<%
+  function dashboardViewedLabel(inv) {
+    if (!inv || inv.is_seed || !inv.first_viewed_at) return null;
+    const first = new Date(inv.first_viewed_at);
+    if (!Number.isFinite(first.getTime())) return null;
+    const last = inv.last_viewed_at ? new Date(inv.last_viewed_at) : first;
+    const ref = Number.isFinite(last.getTime()) ? last : first;
+    const delta = Math.max(0, Date.now() - ref.getTime());
+    const sec = Math.floor(delta / 1000);
+    let ago;
+    if (sec < 60) ago = 'just now';
+    else if (sec < 3600) ago = Math.floor(sec / 60) + 'm ago';
+    else if (sec < 86400) ago = Math.floor(sec / 3600) + 'h ago';
+    else if (sec < 86400 * 30) ago = Math.floor(sec / 86400) + 'd ago';
+    else if (sec < 86400 * 365) ago = Math.floor(sec / (86400 * 30)) + 'mo ago';
+    else ago = Math.floor(sec / (86400 * 365)) + 'y ago';
+    const count = Number(inv.view_count || 1) || 1;
+    return count > 1 ? `Viewed ${count}× (last ${ago})` : `Viewed ${ago}`;
+  }
+  const counts = { all: invoices.length, draft: 0, sent: 0, overdue: 0, paid: 0 };
+  invoices.forEach((inv) => { counts[statusOf(inv)] += 1; });
+  const tabs = [['all', 'All'], ['draft', 'Drafts'], ['sent', 'Awaiting payment'], ['overdue', 'Overdue'], ['paid', 'Paid']].filter(([key]) => counts[key]);
+  const date = (d, opts) => new Date(d).toLocaleDateString('en-US', opts || { month: 'short', day: 'numeric', year: 'numeric' });
+  const claimMethodLabels = { cash: 'Cash', check: 'Cheque', venmo: 'Venmo', zelle: 'Zelle', bank_transfer: 'Bank transfer', paypal: 'PayPal', other: 'Other' };
+  // Duplicating at the free limit only bounces to the upgrade prompt.
+  const atFreeLimit = user && user.plan === 'free' && locals.invoiceLimitProgress && invoiceLimitProgress.atLimit;
+%>
+<div
+  id="invoices-table"
+  class="card relative scroll-mt-6"
+  x-data="bulkDraftSelector('<%= locals.csrfToken || '' %>')"
+  data-testid="invoices-table-scope"
+>
+      <div
+        x-show="selectedIds.length > 0"
+        x-cloak
+        x-transition.opacity
+        data-testid="bulk-draft-send-bar"
+        class="sticky top-0 z-30 flex flex-wrap items-center gap-3 rounded-t-xl border-b border-gray-200 bg-gray-100 px-5 py-3 print:hidden"
+      >
+        <span class="text-sm font-semibold text-gray-900" data-testid="bulk-draft-send-count">
+          <span x-text="selectedIds.length"></span> draft<span x-show="selectedIds.length !== 1" x-cloak>s</span> selected
+        </span>
+        <button
+          type="button"
+          data-testid="bulk-draft-send-copy"
+          x-bind:disabled="busy"
+          @click="copyAllLinks()"
+          class="btn btn-primary disabled:opacity-60"
+        >
+          <span x-show="!busy && !copied">Copy <span x-text="selectedIds.length"></span> link<span x-show="selectedIds.length !== 1" x-cloak>s</span> &amp; mark sent</span>
+          <span x-show="busy" x-cloak>Working&hellip;</span>
+          <span x-show="copied" x-cloak>&check; Copied — reloading&hellip;</span>
+        </button>
+        <% if (isProUser) { %>
+          <button
+            type="button"
+            data-testid="bulk-draft-send-email"
+            x-bind:disabled="busy"
+            @click="emailAllClients()"
+            class="btn btn-secondary disabled:opacity-60"
+          >
+            <span x-show="!busy && !emailed">Email <span x-text="selectedIds.length"></span> client<span x-show="selectedIds.length !== 1" x-cloak>s</span> now</span>
+            <span x-show="busy" x-cloak>Sending&hellip;</span>
+            <span x-show="emailed" x-cloak>&check; Sent — reloading&hellip;</span>
+          </button>
+        <% } %>
+        <button
+          type="button"
+          data-testid="bulk-draft-send-clear"
+          @click="clearSelection()"
+          class="btn btn-ghost"
+        >Clear</button>
+        <span
+          x-show="errorMessage"
+          x-cloak
+          x-text="errorMessage"
+          data-testid="bulk-draft-send-error"
+          class="text-sm font-medium text-red-700" role="alert"
+        ></span>
+      </div>
+  <% if (invoices.length > 5) { %>
+    <div class="flex flex-wrap items-center justify-between gap-3 border-b border-gray-200 px-3 py-3 print:hidden" data-invoice-filter>
+      <div class="-mx-1 flex max-w-full gap-1 overflow-x-auto px-1" role="group" aria-label="Filter by status">
+        <% tabs.forEach(([key, label]) => { %>
+          <button type="button" class="filter-tab" data-filter="<%= key %>" aria-pressed="<%= key === 'all' %>"><%= label %><span class="num text-gray-500"><%= counts[key] %></span></button>
+        <% }) %>
+      </div>
+      <label class="relative w-full sm:w-64">
+        <span class="sr-only">Search invoices</span>
+        <%- include('../icon', { name: 'search', cls: 'pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-gray-500' }) %>
+        <input type="search" data-page-search placeholder="Search client or number" autocomplete="off" class="h-10 w-full rounded-lg pr-3 pl-9 text-sm">
+      </label>
+    </div>
+  <% } %>
+  <table class="invoice-list w-full text-sm">
+    <thead>
+      <tr class="border-b border-gray-200 text-left text-gray-600">
+        <th scope="col" class="px-5 py-3 font-medium">Invoice</th>
+        <th scope="col" class="px-3 py-3 font-medium">Client</th>
+        <th scope="col" class="px-3 py-3 font-medium">Due</th>
+        <th scope="col" class="px-3 py-3 text-right font-medium">Amount</th>
+        <th scope="col" class="px-3 py-3 font-medium">Status</th>
+        <th scope="col" class="px-3 py-3 print:hidden"><span class="sr-only">Actions</span></th>
+      </tr>
+    </thead>
+    <tbody class="divide-y divide-gray-200">
+      <% invoices.forEach((inv) => {
+        const status = statusOf(inv);
+        const unpaid = !inv.is_seed && (inv.status === 'sent' || inv.status === 'overdue');
+        const sendIntents = (locals.tableSendIntents && tableSendIntents[String(inv.id)]) || null;
+        const tableIntents = (locals.tableFollowUpIntents && tableFollowUpIntents[String(inv.id)]) || null;
+        const showClaim = !inv.is_seed && inv.payment_claimed_at && inv.status !== 'paid';
+        const claimMethodLabel = inv.payment_claim_method ? (claimMethodLabels[inv.payment_claim_method] || 'Other') : '';
+        const viewedLabel = dashboardViewedLabel(inv);
+        const canDuplicate = !inv.is_seed && inv.status !== 'draft' && !atFreeLimit;
+        const lateDays = status === 'overdue' && inv.due_date ? Math.floor((Date.now() - new Date(inv.due_date).getTime()) / 86400000) : 0;
+      %>
+        <tr class="cursor-pointer transition-colors hover:bg-gray-50"
+          data-is-seed="<%= inv.is_seed ? 'true' : 'false' %>"
+          data-status="<%= status %>"
+          data-search="<%= [inv.invoice_number, inv.client_name, inv.client_email].filter(Boolean).join(' ').toLowerCase() %>"
+          onclick="window.location='/invoices/<%= inv.id %>'">
+          <td class="cell-number px-5 py-3.5 whitespace-nowrap">
+            <% if (sendIntents) { %>
+              <label class="mr-2 inline-flex cursor-pointer items-center align-middle print:hidden" onclick="event.stopPropagation()"
+                data-testid="bulk-draft-select-<%= inv.id %>" title="Select draft to bulk-send">
+                <input type="checkbox" class="size-4 rounded border-gray-300"
+                  :checked="isSelected('<%= inv.id %>')" @change="toggle('<%= inv.id %>')" @click.stop
+                  data-testid="bulk-draft-checkbox-<%= inv.id %>">
+                <span class="sr-only">Select draft <%= inv.invoice_number %> for bulk send</span>
+              </label>
+            <% } %>
+            <a href="/invoices/<%= inv.id %>" class="num font-medium text-gray-900 hover:underline"><%= inv.invoice_number %></a>
+            <% if (inv.is_seed) { %>
+              <span data-testid="seed-invoice-badge" class="ml-1.5 rounded bg-gray-100 px-1.5 py-0.5 text-xs font-medium text-gray-700">Example</span>
+            <% } %>
+            <span class="hidden text-[13px] text-gray-600 md:block"><%= date(inv.issued_date) %></span>
+          </td>
+          <td class="cell-client px-3 py-3.5 font-medium text-gray-900 md:font-normal"><%= inv.client_name %></td>
+          <td class="cell-due px-3 py-3.5 whitespace-nowrap text-gray-700">
+            <% if (!inv.due_date) { %>&ndash;<% } else { %><%= date(inv.due_date, { month: 'short', day: 'numeric' }) %><% } %>
+            <% if (lateDays > 0) { %><span class="block text-[13px] text-red-700"><%= lateDays %> day<%= lateDays === 1 ? '' : 's' %> late</span><% } %>
+          </td>
+          <td class="cell-amount num px-3 py-3.5 text-right font-medium text-gray-900" data-testid="invoice-row-amount-<%= inv.id %>"><%= sym %><%= (parseFloat(inv.total) || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) %></td>
+          <td class="cell-status px-3 py-3.5">
+            <span class="status status-<%= status %>"><%= status.charAt(0).toUpperCase() + status.slice(1) %></span>
+            <% if (viewedLabel && inv.status !== 'paid') { %>
+              <span data-testid="client-viewed-<%= inv.id %>" data-view-count="<%= inv.view_count || 1 %>"
+                class="mt-0.5 hidden text-[13px] whitespace-nowrap text-gray-600 md:block"
+                title="Your client opened the shared invoice link"><%= viewedLabel %></span>
+            <% } %>
+            <% if (showClaim) { %>
+              <span data-testid="client-payment-claim-<%= inv.id %>" data-claim-method="<%= inv.payment_claim_method || 'other' %>"
+                class="mt-0.5 block text-[13px] font-medium text-amber-800"
+                title="Your client reports they sent payment. Verify against your account and mark paid.">Client reports paid<% if (claimMethodLabel) { %> via <%= claimMethodLabel %><% } %></span>
+            <% } %>
+          </td>
+          <td class="cell-actions px-3 py-3 print:hidden" onclick="event.stopPropagation()">
+            <div class="flex items-center justify-end">
+              <% if (unpaid) { %>
+                <form action="/invoices/<%= inv.id %>/status" method="POST" class="print:hidden" onclick="event.stopPropagation()" data-testid="table-mark-paid-form-<%= inv.id %>">
+                  <input type="hidden" name="_csrf" value="<%= locals.csrfToken || '' %>">
+                  <input type="hidden" name="status" value="paid">
+                  <input type="hidden" name="return_to" value="/invoices">
+                  <button type="submit" data-testid="table-mark-paid-<%= inv.id %>" class="row-action"><span>Mark paid</span></button>
+                </form>
+              <% } %>
+              <% if (sendIntents) { %>
+                <div class="relative print:hidden"
+                  x-data="{ open: false, emailSending: false, emailSent: false, emailError: '', nativeShareSupported: false, emailSendDirect() { try { this.emailSending = true; this.emailError = ''; fetch('/invoices/<%= inv.id %>/email-client', { method: 'POST', headers: { 'X-CSRF-Token': '<%= locals.csrfToken || '' %>', 'Accept': 'application/json' } }).then(r => r.json().then(d => ({ ok: r.ok, data: d }))).then(res => { if (res.ok && res.data && res.data.ok) { this.emailSending = false; this.emailSent = true; setTimeout(() => { try { window.location.reload(); } catch (e) {} }, 1200); } else { this.emailSending = false; this.emailError = (res.data && res.data.error) || 'send_failed'; } }).catch(() => { this.emailSending = false; this.emailError = 'network_error'; }); } catch (e) { this.emailSending = false; this.emailError = 'js_error'; } } }"
+                  x-init="(() => { try { if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') { nativeShareSupported = true; } } catch (e) {} })()"
+                  @click.outside="open = false" @keydown.escape.window="open = false"
+                  onclick="event.stopPropagation()"
+                  data-testid="table-send-<%= inv.id %>">
+                  <button type="button" data-testid="table-send-toggle-<%= inv.id %>" class="row-action"
+                    @click.stop="open = !open" :aria-expanded="open ? 'true' : 'false'" aria-haspopup="true"><span>Send now</span><%- include('../icon', { name: 'chevron', cls: 'size-3.5' }) %></button>
+                  <div x-show="open" x-cloak x-transition.opacity class="popover" data-testid="table-send-popover-<%= inv.id %>" onclick="event.stopPropagation()">
+                    <% if (sendIntents.directEmail) { %>
+                      <button type="button" data-testid="table-send-direct-email-<%= inv.id %>" class="btn btn-primary mb-1 w-full disabled:opacity-60"
+                        x-bind:disabled="emailSending || emailSent" @click="emailSendDirect()">
+                        <span x-show="!emailSending && !emailSent">Email it now</span>
+                        <span x-show="emailSending" x-cloak>Sending&hellip;</span>
+                        <span x-show="emailSent" x-cloak>&check; Sent</span>
+                      </button>
+                      <p x-show="emailError" x-cloak x-text="emailError === 'no_client_email' ? 'Add a client email first.' : emailError === 'not_configured' ? 'Email delivery is not configured — use another channel.' : 'Could not send — try another channel.'"
+                        data-testid="table-send-direct-email-error-<%= inv.id %>" class="px-2 pb-1 text-[13px] whitespace-normal text-red-700"></p>
+                    <% } %>
+                    <%- include('../share-buttons', { tid: (c) => 'table-send-' + c + '-' + inv.id, invoiceId: inv.id, intents: sendIntents.shareIntents, shareUrl: sendIntents.url, native: true, email: !sendIntents.directEmail }) %>
+                  </div>
+                </div>
+              <% } %>
+              <% if (tableIntents && !showClaim) { %>
+                <div class="relative print:hidden" x-data="{ open: false }"
+                  @click.outside="open = false" @keydown.escape.window="open = false"
+                  onclick="event.stopPropagation()" data-testid="table-reminder-<%= inv.id %>">
+                  <button type="button" data-testid="table-reminder-toggle-<%= inv.id %>" class="row-action"
+                    @click.stop="open = !open" :aria-expanded="open ? 'true' : 'false'" aria-haspopup="true"><span>Send reminder</span><%- include('../icon', { name: 'chevron', cls: 'size-3.5' }) %></button>
+                  <div x-show="open" x-cloak x-transition.opacity class="popover" data-testid="table-reminder-popover-<%= inv.id %>" onclick="event.stopPropagation()">
+                    <%- include('../share-buttons', { tid: (c) => 'table-reminder-' + c + '-' + inv.id, invoiceId: inv.id, intents: tableIntents.followUpIntents, shareUrl: tableIntents.url }) %>
+                  </div>
+                </div>
+              <% } %>
+              <% if (inv.status === 'draft' && !sendIntents) { %>
+                <a href="/invoices/<%= inv.id %>/edit" class="row-action" onclick="event.stopPropagation()">Edit</a>
+              <% } %>
+              <% if (isProUser && inv.payment_link_url) { %>
+                <button type="button" x-data="{ copied: false }"
+                  data-pay-link-url="<%= inv.payment_link_url %>"
+                  @click.stop="navigator.clipboard.writeText($event.currentTarget.dataset.payLinkUrl).then(() => { copied = true; setTimeout(() => copied = false, 2000); })"
+                  data-testid="copy-pay-link-<%= inv.id %>"
+                  :title="copied ? 'Copied to clipboard' : 'Copy payment link'"
+                  :aria-label="copied ? 'Payment link copied' : 'Copy payment link to clipboard'"
+                  class="row-action">
+                  <span x-show="!copied"><%- include('../icon', { name: 'link' }) %><span class="sr-only">Copy link</span></span>
+                  <span x-show="copied" x-cloak class="text-green-700">Copied</span>
+                </button>
+              <% } %>
+              <% if (canDuplicate) { %>
+                <form action="/invoices/<%= inv.id %>/duplicate" method="POST" class="print:hidden" onclick="event.stopPropagation()" data-testid="table-duplicate-form-<%= inv.id %>">
+                  <input type="hidden" name="_csrf" value="<%= locals.csrfToken || '' %>">
+                  <button type="submit" data-testid="table-duplicate-<%= inv.id %>" class="row-action"
+                    title="Duplicate: starts a fresh draft with the same client and items"><%- include('../icon', { name: 'copy' }) %><span class="sr-only">Duplicate</span></button>
+                </form>
+              <% } %>
+            </div>
+          </td>
+        </tr>
+      <% }) %>
+    </tbody>
+  </table>
+  <p class="hidden px-5 py-10 text-center text-sm text-gray-600" data-filter-empty role="status">No invoices match. <button type="button" class="font-medium text-brand-700 underline underline-offset-4" data-filter-reset>Show all</button></p>
+</div>

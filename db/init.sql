@@ -4,14 +4,8 @@
 --
 -- Usage:
 --   psql -U postgres -f db/init.sql
--- After this completes, run db/schema.sql against the `invoice` database to
--- create the tables.
+-- After this completes, set DATABASE_URL and run `npm run db:migrate` to create the
+-- tables.
 
--- run on postgres
-create database invoice;
-
--- run on invoice database as superuser
-create user invoice_app with password 'password'; --replace with actual password
-alter user invoice_app with superuser;
-grant all privileges on database invoice to invoice_app;
-grant create, usage on schema public to invoice_app;
+create user invoice_app with password 'password'; -- replace with a real password
+create database invoice owner invoice_app;

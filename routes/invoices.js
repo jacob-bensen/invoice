@@ -26,6 +26,8 @@ const { normalizeClientPhone } = require('../lib/phone');
 const { SERVICE_PRESETS } = require('../lib/service-presets');
 const { resolveInvoiceCurrency, getCurrencySymbol, formatMoney, SUPPORTED_CURRENCIES } = require('../lib/currency');
 const { buildPayLinks } = require('../lib/payment-handles');
+const { displayStatus, monthlyRevenue } = require('../lib/invoice-stats');
+const { toCsv } = require('../lib/csv');
 const { buildPublicInvoiceOg, PUBLIC_INVOICE_OG_DEFAULT_DESCRIPTION } = require('../lib/public-invoice-og');
 
 const router = express.Router();
@@ -106,11 +108,11 @@ router.get('/', requireAuth, async (req, res) => {
     // hero still renders correctly).
     const currency = (user && user.default_currency) ? user.default_currency : 'USD';
     const currencySymbol = getCurrencySymbol(currency);
-    res.render('dashboard', { title: 'My Invoices', invoices, user, flash, days_left_in_trial, onboarding, invoiceLimitProgress, recentRevenue: recentRevenueCard, annualUpgradePrompt, socialProof, celebration, staleDraftPrompt, paymentClaimPrompt, recentViewPrompt, clientViewedFollowupPrompt, sentNotViewedPrompt, overduePrompt, firstRealInvoicePrompt, freshDraftPrompt, repeatClientPrompt, paymentInstructionsPrompt, recentClientsQuickPicker, pendingQuickInvoice, tableFollowUpIntents, tableSendIntents, currency, currencySymbol, noindex: true });
+    res.render('dashboard', { title: 'Invoices', invoices: invoices.map((i) => ({ ...i, display_status: displayStatus(i) })), revenueChart: monthlyRevenue(invoices), user, flash, days_left_in_trial, onboarding, invoiceLimitProgress, recentRevenue: recentRevenueCard, annualUpgradePrompt, socialProof, celebration, staleDraftPrompt, paymentClaimPrompt, recentViewPrompt, clientViewedFollowupPrompt, sentNotViewedPrompt, overduePrompt, firstRealInvoicePrompt, freshDraftPrompt, repeatClientPrompt, paymentInstructionsPrompt, recentClientsQuickPicker, pendingQuickInvoice, tableFollowUpIntents, tableSendIntents, currency, currencySymbol, noindex: true });
   } catch (err) {
     console.error(err);
     res.render('dashboard', {
-      title: 'My Invoices', invoices: [], user: req.session.user || null,
+      title: 'Invoices', invoices: [], user: req.session.user || null,
       flash: null, days_left_in_trial: 0, onboarding: null,
       invoiceLimitProgress: null, recentRevenue: null,
       annualUpgradePrompt: null, socialProof: null, celebration: null,
@@ -126,6 +128,34 @@ router.get('/', requireAuth, async (req, res) => {
       recentClientsQuickPicker: null,
       pendingQuickInvoice: null, tableFollowUpIntents: {}, tableSendIntents: {}, noindex: true
     });
+  }
+});
+
+// Every real invoice as a spreadsheet, for bookkeeping.
+router.get('/export.csv', requireAuth, async (req, res, next) => {
+  try {
+    const [invoices, user] = await Promise.all([
+      db.getInvoicesByUser(req.session.user.id),
+      db.getUserById(req.session.user.id)
+    ]);
+    const currency = (user && user.default_currency) || 'USD';
+    // DATE columns arrive as local midnight, so read local parts.
+    const day = (value) => {
+      if (!value) return '';
+      const d = new Date(value);
+      return [d.getFullYear(), String(d.getMonth() + 1).padStart(2, '0'), String(d.getDate()).padStart(2, '0')].join('-');
+    };
+    const csv = toCsv(
+      ['Invoice', 'Client', 'Client email', 'Issued', 'Due', 'Paid', 'Status', 'Subtotal', 'Tax', 'Total', 'Currency'],
+      invoices.filter((i) => !i.is_seed).map((i) => [
+        i.invoice_number, i.client_name, i.client_email, day(i.issued_date), day(i.due_date), day(i.paid_at),
+        displayStatus(i), Number(i.subtotal), Number(i.tax_amount), Number(i.total), currency
+      ])
+    );
+    res.set('Cache-Control', 'no-store');
+    res.attachment(`invoices-${day(new Date())}.csv`).type('text/csv').send(csv);
+  } catch (err) {
+    next(err);
   }
 });
 
@@ -787,7 +817,7 @@ function buildDraftDirectEmail(user, draft) {
   const plan = (user.plan != null) ? String(user.plan) : '';
   const ce = draft.client_email;
   const rawEmail = (ce != null) ? String(ce).trim() : '';
-  const directEmail = (plan === 'pro' || plan === 'agency') && rawEmail.length > 0;
+  const directEmail = ['pro', 'business', 'agency'].includes(plan) && rawEmail.length > 0;
   return { directEmail, clientEmail: rawEmail };
 }
 
@@ -1914,7 +1944,7 @@ router.post('/quick', requireAuth, [
     // a free-tier client tampering with the form payload cannot bypass the
     // pro-lock email surface.
     const sendEmail = req.body.action === 'create_and_email'
-      && (user.plan === 'pro' || user.plan === 'agency')
+      && ['pro', 'business', 'agency'].includes(user.plan)
       && !!client_email;
 
     if (sendEmail) {
@@ -2218,7 +2248,7 @@ router.post('/new', requireAuth, [
     // against a free-tier client forging the action payload past the
     // view-side button hide.
     const sendEmail = req.body.action === 'create_and_email'
-      && (user.plan === 'pro' || user.plan === 'agency')
+      && ['pro', 'business', 'agency'].includes(user.plan)
       && !!invoice.client_email;
 
     if (sendEmail) {
@@ -2645,7 +2675,7 @@ router.post('/:id/edit', requireAuth, async (req, res) => {
         // through to the base redirect below — the view hides this button
         // for the free cohort but the route hard-gates on plan for safety.
         const canEmail = user
-          && (user.plan === 'pro' || user.plan === 'agency')
+          && ['pro', 'business', 'agency'].includes(user.plan)
           && !!updated.client_email;
         if (canEmail) {
           let sendResult = null;
@@ -2708,7 +2738,7 @@ router.post('/:id/status', requireAuth, async (req, res) => {
 
     if (updated && newStatus === 'sent') {
       const user = await db.getUserById(req.session.user.id);
-      if (user && (user.plan === 'pro' || user.plan === 'agency')) {
+      if (user && ['pro', 'business', 'agency'].includes(user.plan)) {
         if (!updated.payment_link_url) {
           try {
             const link = await createInvoicePaymentLink(updated, user);
@@ -2742,7 +2772,7 @@ router.post('/:id/status', requireAuth, async (req, res) => {
 
     if (updated && newStatus === 'paid') {
       const user = await db.getUserById(req.session.user.id);
-      if (user && (user.plan === 'pro' || user.plan === 'agency') && user.webhook_url) {
+      if (user && ['pro', 'business', 'agency'].includes(user.plan) && user.webhook_url) {
         // Fire and forget — do not block the response on the outbound HTTP call.
         firePaidWebhook(user.webhook_url, buildPaidPayload(updated))
           .then(r => { if (!r.ok) console.warn(`webhook ${user.webhook_url} failed:`, r.reason || r.status); })

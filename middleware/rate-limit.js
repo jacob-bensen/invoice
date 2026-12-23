@@ -5,7 +5,7 @@
 // returns a single generic "Invalid email or password" for both unknown-email
 // and wrong-password (no oracle); this throttles any remaining attempts.
 
-const rateLimit = require('express-rate-limit');
+const { rateLimit } = require('express-rate-limit');
 
 const DEFAULT_WINDOW_MS = 60 * 1000;
 const DEFAULT_MAX = 10;

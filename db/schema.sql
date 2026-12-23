@@ -434,6 +434,9 @@ ALTER TABLE users ADD COLUMN IF NOT EXISTS pending_invoice_nudge_sent_at TIMESTA
 -- typed values restored. Also one-shot — a silent user after two pending
 -- nudges isn't moved by a third.
 ALTER TABLE users ADD COLUMN IF NOT EXISTS second_pending_invoice_nudge_sent_at TIMESTAMP;
+-- Documented with unsubscribe_token below; it has to exist before the first
+-- partial index that filters on it, or a fresh install fails here.
+ALTER TABLE users ADD COLUMN IF NOT EXISTS lifecycle_emails_opted_out_at TIMESTAMP;
 CREATE INDEX IF NOT EXISTS idx_users_second_pending_invoice_nudge
   ON users(pending_invoice_nudge_sent_at)
   WHERE invoice_count = 0
@@ -500,7 +503,6 @@ ALTER TABLE users ADD COLUMN IF NOT EXISTS last_login_at TIMESTAMP;
 -- works months later (the value of the link rises with age; rotating it
 -- would orphan inboxes).
 ALTER TABLE users ADD COLUMN IF NOT EXISTS unsubscribe_token VARCHAR(32) UNIQUE;
-ALTER TABLE users ADD COLUMN IF NOT EXISTS lifecycle_emails_opted_out_at TIMESTAMP;
 
 -- Signup-source attribution. Captured at registration time from the
 -- visitor's `?utm_source=…` query string (with session stickiness across
@@ -675,3 +677,25 @@ ALTER TABLE users ADD COLUMN IF NOT EXISTS invoice_number_prefix VARCHAR(20);
 -- migration time and the resolver never has to guard against NULL —
 -- only against schema-drift / direct-write corruption on the app side.
 ALTER TABLE users ADD COLUMN IF NOT EXISTS invoice_number_start INTEGER NOT NULL DEFAULT 1;
+
+-- When an invoice was paid. updated_at was the old stand-in, but it moves on
+-- every later edit or receipt email, which shifted revenue between months.
+-- A trigger keeps it right however the status is changed.
+ALTER TABLE invoices ADD COLUMN IF NOT EXISTS paid_at TIMESTAMP;
+UPDATE invoices SET paid_at = updated_at WHERE status = 'paid' AND paid_at IS NULL;
+
+CREATE OR REPLACE FUNCTION stamp_invoice_paid_at() RETURNS trigger AS $$
+BEGIN
+  IF NEW.status = 'paid' THEN
+    NEW.paid_at := COALESCE(NEW.paid_at, NOW());
+  ELSE
+    NEW.paid_at := NULL;
+  END IF;
+  RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+DROP TRIGGER IF EXISTS invoices_stamp_paid_at ON invoices;
+CREATE TRIGGER invoices_stamp_paid_at
+  BEFORE INSERT OR UPDATE OF status ON invoices
+  FOR EACH ROW EXECUTE FUNCTION stamp_invoice_paid_at();

@@ -33,30 +33,30 @@
     data-testid="celebration-banner"
     data-referral-url="<%= celebration.referralUrl %>"
     data-days-since="<%= celebration.daysSince %>"
-    class="mb-6 rounded-xl border border-emerald-200 bg-gradient-to-br from-emerald-50 to-green-50 px-5 py-4 print:hidden"
+    class="notice print:hidden"
     role="status"
     aria-label="First paid invoice celebration"
   >
-    <div class="flex items-start gap-3">
-      <div class="text-emerald-600 text-2xl leading-none mt-0.5" aria-hidden="true">🎉</div>
+    <div class="flex w-full items-start gap-3">
+      <%- include('icon', { name: 'sparkle', cls: 'mt-0.5' }) %>
       <div class="flex-1 text-sm">
-        <p class="font-semibold text-emerald-900">
-          You just got paid on your first invoice — congrats!
+        <p class="font-semibold">
+          Your first invoice got paid. Congratulations!
         </p>
-        <p class="text-emerald-800 mt-1">
+        <p class="mt-0.5">
           Know another freelancer who'd benefit? <strong>Share DecentInvoice — when they sign up, you both get a free month of Pro.</strong>
         </p>
         <div class="mt-3 flex flex-wrap items-center gap-2">
-          <div class="flex items-center bg-white border border-emerald-200 rounded-lg px-2 py-1.5 text-xs flex-1 min-w-[200px]">
+          <div class="flex items-center bg-surface min-h-10 min-w-[200px] flex-1 rounded-lg border border-gray-300 px-3 text-sm">
             <code
-              class="text-emerald-800 font-mono truncate flex-1"
+              class="font-mono text-gray-800 truncate flex-1"
               data-testid="celebration-referral-link"
             ><%= celebration.referralUrl %></code>
           </div>
           <button
             type="button"
             @click="copy()"
-            class="bg-emerald-600 text-white text-xs font-semibold px-3 py-2 rounded-lg hover:bg-emerald-700 transition flex items-center gap-1.5"
+            class="btn btn-primary"
             data-testid="celebration-copy"
             aria-label="Copy referral link"
           >
@@ -67,22 +67,17 @@
             href="https://twitter.com/intent/tweet?text=<%= encodeURIComponent('I just got paid on @DecentInvoice — invoicing built for freelancers. Sign up here and we both get a free month of Pro: ' + celebration.referralUrl) %>"
             target="_blank"
             rel="noopener noreferrer"
-            class="bg-white border border-emerald-200 text-emerald-800 text-xs font-semibold px-3 py-2 rounded-lg hover:bg-emerald-50 transition"
+            class="btn btn-secondary"
             data-testid="celebration-share-twitter"
           >Share on X</a>
           <a
             href="mailto:?subject=<%= encodeURIComponent('You should try DecentInvoice') %>&body=<%= encodeURIComponent('I just started using DecentInvoice for invoicing and getting paid. Worth a look — sign up here and we both get a free month of Pro: ' + celebration.referralUrl) %>"
-            class="bg-white border border-emerald-200 text-emerald-800 text-xs font-semibold px-3 py-2 rounded-lg hover:bg-emerald-50 transition"
+            class="btn btn-secondary"
             data-testid="celebration-share-email"
           >Email a friend</a>
         </div>
       </div>
-      <button
-        type="button"
-        @click="dismissed = true"
-        class="text-emerald-500 hover:text-emerald-700 text-2xl leading-none"
-        aria-label="Dismiss celebration banner"
-      >&times;</button>
+      <button type="button" @click="dismissed = true" class="-m-1.5 rounded-md p-1.5 opacity-70 transition hover:opacity-100" aria-label="Dismiss celebration banner"><%- include('icon', { name: 'close' }) %></button>
     </div>
   </div>
 <% } %>

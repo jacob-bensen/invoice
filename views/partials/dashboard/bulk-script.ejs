@@ -1,0 +1,154 @@
+  <script data-testid="bulk-draft-selector-script">
+    // Alpine factory for the invoices-table bulk-select bar (draft-backlog
+    // bulk send). Only rows the server flagged bulk-eligible (drafts with a
+    // public token) render a checkbox; the ids stay client-side until the
+    // user hits "Copy N links & mark sent", which POSTs the batch to
+    // /invoices/bulk-share-intent. On success, the URLs come back and are
+    // written to the clipboard as multi-line text, then the page reloads
+    // so the flipped rows show as sent.
+    function bulkDraftSelector(csrfToken) {
+      return {
+        selectedIds: [],
+        busy: false,
+        copied: false,
+        emailed: false,
+        errorMessage: '',
+        csrfToken: csrfToken || '',
+        isSelected(id) {
+          return this.selectedIds.indexOf(String(id)) !== -1;
+        },
+        toggle(id) {
+          var key = String(id);
+          var i = this.selectedIds.indexOf(key);
+          if (i === -1) this.selectedIds.push(key);
+          else this.selectedIds.splice(i, 1);
+          this.errorMessage = '';
+        },
+        clearSelection() {
+          this.selectedIds = [];
+          this.errorMessage = '';
+          this.copied = false;
+          this.emailed = false;
+        },
+        buildClipboardText(results) {
+          var lines = [];
+          for (var i = 0; i < results.length; i++) {
+            var r = results[i];
+            if (!r || !r.ok || !r.url) continue;
+            var label = 'Invoice';
+            if (r.invoice_number) label += ' ' + r.invoice_number;
+            var amount = '';
+            if (typeof r.total === 'number' && isFinite(r.total)) {
+              amount = ' — $' + r.total.toFixed(2);
+            }
+            var who = r.client_name ? ' (' + r.client_name + ')' : '';
+            lines.push(label + amount + who + ': ' + r.url);
+          }
+          return lines.join('\n');
+        },
+        writeToClipboard(text) {
+          try {
+            if (typeof navigator !== 'undefined' && navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+              return navigator.clipboard.writeText(text).then(function () { return true; }).catch(function () { return false; });
+            }
+          } catch (e) {}
+          return Promise.resolve(false);
+        },
+        copyAllLinks() {
+          if (this.busy || this.selectedIds.length === 0) return;
+          this.busy = true;
+          this.errorMessage = '';
+          this.copied = false;
+          var self = this;
+          var payload = { ids: this.selectedIds.slice(), intent: 'copy' };
+          try {
+            fetch('/invoices/bulk-share-intent', {
+              method: 'POST',
+              headers: {
+                'X-CSRF-Token': self.csrfToken,
+                'Content-Type': 'application/json',
+                'Accept': 'application/json'
+              },
+              body: JSON.stringify(payload)
+            }).then(function (r) {
+              return r.json().then(function (data) { return { ok: r.ok, data: data }; });
+            }).then(function (res) {
+              if (!res.ok || !res.data || !res.data.ok) {
+                self.busy = false;
+                self.errorMessage = 'Could not copy links — try one at a time.';
+                return;
+              }
+              var text = self.buildClipboardText(res.data.results || []);
+              self.writeToClipboard(text).then(function (wrote) {
+                if (!wrote) {
+                  self.busy = false;
+                  self.errorMessage = 'Copy failed — links were marked sent, please refresh.';
+                  return;
+                }
+                self.copied = true;
+                setTimeout(function () {
+                  try { window.location.reload(); } catch (e) { self.busy = false; self.copied = false; }
+                }, 900);
+              });
+            }).catch(function () {
+              self.busy = false;
+              self.errorMessage = 'Network error — please try again.';
+            });
+          } catch (e) {
+            self.busy = false;
+            self.errorMessage = 'Something went wrong — please try again.';
+          }
+        },
+        emailAllClients() {
+          if (this.busy || this.selectedIds.length === 0) return;
+          this.busy = true;
+          this.errorMessage = '';
+          this.emailed = false;
+          var self = this;
+          var payload = { ids: this.selectedIds.slice() };
+          try {
+            fetch('/invoices/bulk-email-clients', {
+              method: 'POST',
+              headers: {
+                'X-CSRF-Token': self.csrfToken,
+                'Content-Type': 'application/json',
+                'Accept': 'application/json'
+              },
+              body: JSON.stringify(payload)
+            }).then(function (r) {
+              return r.json().then(function (data) { return { ok: r.ok, data: data }; });
+            }).then(function (res) {
+              if (!res.ok || !res.data || !res.data.ok) {
+                self.busy = false;
+                self.errorMessage = 'Email failed — try one at a time.';
+                return;
+              }
+              var results = (res.data && Array.isArray(res.data.results)) ? res.data.results : [];
+              var sent = res.data.sent_count || 0;
+              var missing = 0;
+              for (var i = 0; i < results.length; i++) {
+                if (results[i] && !results[i].ok && results[i].error === 'no_client_email') missing++;
+              }
+              if (sent === 0) {
+                self.busy = false;
+                self.errorMessage = missing > 0
+                  ? 'None sent — add a client email to each draft first.'
+                  : 'Could not send — try one at a time.';
+                return;
+              }
+              self.emailed = true;
+              setTimeout(function () {
+                try { window.location.reload(); } catch (e) { self.busy = false; self.emailed = false; }
+              }, 900);
+            }).catch(function () {
+              self.busy = false;
+              self.errorMessage = 'Network error — please try again.';
+            });
+          } catch (e) {
+            self.busy = false;
+            self.errorMessage = 'Something went wrong — please try again.';
+          }
+        }
+      };
+    }
+  </script>

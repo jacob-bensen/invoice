@@ -172,10 +172,10 @@
   </div>
 
   <!-- Payment Link (Pro) -->
-  <% if (invoice.payment_link_url && user.plan === 'pro') { %>
+  <% if (invoice.payment_link_url && user.plan !== 'free') { %>
     <div class="paylink">
       <div class="info">
-        <h3>💳 Pay this invoice online</h3>
+        <h3>Pay this invoice online</h3>
         <p>Scan the QR code or open the secure payment link below:</p>
         <a href="<%= invoice.payment_link_url %>"><%= invoice.payment_link_url %></a>
       </div>
@@ -183,7 +183,7 @@
         <noscript><a href="<%= invoice.payment_link_url %>" style="font-size:10px;">Open link</a></noscript>
       </div>
     </div>
-    <script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.3/build/qrcode.min.js"></script>
+    <script src="<%= locals.asset ? asset('qrcode.js') : '/assets/qrcode.js' %>"></script>
     <script>
       (function () {
         var el = document.getElementById('invoice-qr');

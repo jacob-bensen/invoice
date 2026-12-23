@@ -1,0 +1,193 @@
+    <% if (locals.recentRevenue && recentRevenue) { %>
+      <div
+        x-data='recentRevenueCard(<%- JSON.stringify({ days: recentRevenue.days, totalPaid: recentRevenue.totalPaid, invoiceCount: recentRevenue.invoiceCount, clientCount: recentRevenue.clientCount, unpaidCount: recentRevenue.unpaidCount, currencySymbol: sym }).replace(/</g, "\\u003c") %>)'
+        data-testid="recent-revenue"
+        :data-days="days"
+        data-days="<%= recentRevenue.days %>"
+        class="card p-5 print:hidden"
+        role="region"
+        aria-label="Recent paid revenue"
+      >
+        <div class="mb-4 flex flex-wrap items-center justify-between gap-2">
+          <h2 class="text-sm font-semibold text-gray-900">Last <span x-text="days"><%= recentRevenue.days %></span> days</h2>
+          <div class="inline-flex rounded-lg bg-gray-100 p-0.5" role="group" aria-label="Choose revenue window" data-testid="recent-revenue-toggle">
+            <template x-for="opt in [7, 30, 90]" :key="opt">
+              <button
+                type="button"
+                @click="select(opt)"
+                :disabled="loading"
+                :class="days === opt ? 'bg-surface text-gray-900 shadow-card' : 'text-gray-600 hover:text-gray-900'"
+                class="min-h-7 rounded-md px-2.5 text-[13px] font-medium transition-colors disabled:cursor-wait disabled:opacity-60"
+                :aria-pressed="days === opt ? 'true' : 'false'"
+                x-text="opt + 'd'"
+              ></button>
+            </template>
+          </div>
+        </div>
+        <dl class="space-y-2 text-sm" :class="loading ? 'opacity-60 transition-opacity' : ''">
+          <div class="flex items-baseline justify-between gap-4">
+            <dt class="text-gray-600">Collected</dt>
+            <dd class="num text-lg font-semibold text-gray-900" data-testid="recent-revenue-total" x-text="formatMoney(totalPaid)">
+              <%= sym %><%= recentRevenue.totalPaid.toLocaleString('en-US', {minimumFractionDigits:2, maximumFractionDigits:2}) %>
+            </dd>
+          </div>
+          <div class="flex items-baseline justify-between gap-4">
+            <dt class="text-gray-600">Invoices paid</dt>
+            <dd class="num font-medium text-gray-900" data-testid="recent-revenue-invoices" x-text="invoiceCount">
+              <%= recentRevenue.invoiceCount %>
+            </dd>
+          </div>
+          <div class="flex items-baseline justify-between gap-4">
+            <dt class="text-gray-600">Clients who paid</dt>
+            <dd class="num font-medium text-gray-900" data-testid="recent-revenue-clients" x-text="clientCount">
+              <%= recentRevenue.clientCount %>
+            </dd>
+          </div>
+        </dl>
+        <p
+          x-show="errored"
+          x-cloak
+          class="mt-3 text-sm text-red-700"
+          role="status"
+          data-testid="recent-revenue-error"
+        >Couldn't load that window — showing the previous one.</p>
+        <p
+          x-show="totalPaid === 0 && unpaidCount > 0"
+          x-cloak
+          class="mt-3 text-sm text-gray-700"
+          role="status"
+          aria-live="polite"
+          data-testid="recent-revenue-quiet-cta"
+        >
+          <a
+            href="#invoices-table"
+            class="inline-flex items-center gap-1 font-medium underline underline-offset-4"
+            data-testid="recent-revenue-quiet-cta-link"
+          >
+            Send <span x-text="unpaidCount"><%= recentRevenue.unpaidCount %></span> follow-up<span x-show="unpaidCount !== 1">s</span> now
+            <span aria-hidden="true">→</span>
+          </a>
+        </p>
+      </div>
+      <script>
+        // Backs the recent-revenue card window toggle (#117). Initial state
+        // comes from the server-rendered card so the page is meaningful
+        // before Alpine boots; subsequent toggles fetch JSON and re-render.
+        // The fetch is a same-origin authenticated GET; on failure we keep
+        // the previous values + flag the small error line.
+        //
+        // Per-device window preference (#122) is persisted to localStorage
+        // under 'qi.recentRevenueDays'. On init we restore the saved window
+        // if (a) it parses as a whitelist member [7,30,90] and (b) it
+        // differs from the SSR-rendered default — otherwise the SSR render
+        // already shows the right thing and we make zero network calls.
+        function recentRevenueCard(initial) {
+          var STORAGE_KEY = 'qi.recentRevenueDays';
+          var ALLOWED = [7, 30, 90];
+          function readSavedWindow() {
+            try {
+              if (typeof localStorage === 'undefined') return null;
+              var raw = localStorage.getItem(STORAGE_KEY);
+              if (raw == null) return null;
+              var n = parseInt(raw, 10);
+              return ALLOWED.indexOf(n) !== -1 ? n : null;
+            } catch (e) {
+              return null;
+            }
+          }
+          function writeSavedWindow(n) {
+            try {
+              if (typeof localStorage === 'undefined') return;
+              localStorage.setItem(STORAGE_KEY, String(n));
+            } catch (e) { /* private mode / quota — ignore */ }
+          }
+          return {
+            days: initial.days,
+            totalPaid: initial.totalPaid,
+            invoiceCount: initial.invoiceCount,
+            clientCount: initial.clientCount,
+            // unpaidCount drives the #127 quiet-window recovery CTA.
+            // Not windowed — counts all currently open invoices
+            // (status IN ('sent','overdue')) so the "send follow-ups"
+            // prompt reflects every invoice that could use a nudge.
+            unpaidCount: Number(initial.unpaidCount) || 0,
+            // currencySymbol drives formatMoney(totalPaid) so the
+            // toggle re-render renders the owner's chosen symbol
+            // (EUR €, GBP £, JPY ¥, etc.) rather than a hardcoded $.
+            // Defaults to '$' if the SSR payload omits it (legacy
+            // call sites or a partial deploy where the route hasn't
+            // shipped the field yet).
+            currencySymbol: (typeof initial.currencySymbol === 'string' && initial.currencySymbol) ? initial.currencySymbol : '$',
+            loading: false,
+            errored: false,
+            init() {
+              var saved = readSavedWindow();
+              if (saved !== null && saved !== this.days) {
+                // Init-driven restoration is silent on failure — the user
+                // didn't click anything, surfacing a red error line for a
+                // background restoration would be confusing. Falling back
+                // to the SSR-rendered window with no message is the right
+                // graceful-degrade.
+                this.select(saved, { silent: true });
+              }
+            },
+            formatMoney(n) {
+              const v = Number(n) || 0;
+              return this.currencySymbol + v.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+            },
+            async select(window, opts) {
+              if (window === this.days || this.loading) return;
+              var silent = opts && opts.silent === true;
+              this.loading = true;
+              this.errored = false;
+              try {
+                const r = await fetch('/invoices/api/recent-revenue?days=' + encodeURIComponent(window), {
+                  headers: { 'Accept': 'application/json' },
+                  credentials: 'same-origin'
+                });
+                if (!r.ok) throw new Error('http_' + r.status);
+                const data = await r.json();
+                // card === null means "no paid invoices in this window" — that's
+                // valid data, not an error. Show zeros honestly so the user
+                // gets the truthful "no, you weren't paid this week" answer.
+                this.days = data.days || window;
+                if (data.card) {
+                  this.totalPaid = data.card.totalPaid;
+                  this.invoiceCount = data.card.invoiceCount;
+                  this.clientCount = data.card.clientCount;
+                  // unpaidCount may be absent on legacy API shapes —
+                  // preserve the existing value rather than zeroing it,
+                  // so the CTA stays accurate during a partial deploy.
+                  if (typeof data.card.unpaidCount === 'number') {
+                    this.unpaidCount = data.card.unpaidCount;
+                  }
+                } else {
+                  this.totalPaid = 0;
+                  this.invoiceCount = 0;
+                  this.clientCount = 0;
+                  // card === null means no paid invoices in the window;
+                  // the unpaidCount field is still useful so the CTA
+                  // can fire. Read from the top-level response if present.
+                  // currencySymbol may also be top-level — refresh it so
+                  // a window switch reflects any owner-currency change
+                  // (extremely rare, but cheap correctness).
+                  if (typeof data.currencySymbol === 'string' && data.currencySymbol) {
+                    this.currencySymbol = data.currencySymbol;
+                  }
+                  if (typeof data.unpaidCount === 'number') {
+                    this.unpaidCount = data.unpaidCount;
+                  }
+                }
+                // Only persist after a successful fetch — never persist
+                // a window the server couldn't honour.
+                writeSavedWindow(this.days);
+              } catch (e) {
+                if (!silent) this.errored = true;
+              } finally {
+                this.loading = false;
+              }
+            }
+          };
+        }
+      </script>
+    <% } %>

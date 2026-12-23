@@ -1,0 +1,37 @@
+    <% if (onlySeedInvoices) {
+         // Pick the first seed row (there is only ever one seed per user; the
+         // .every() gate above guarantees invoices.length >= 1 in this branch,
+         // so seedForCta is never null when we render).
+         const seedForCta = invoices.find((i) => i && i.is_seed) || null;
+    %>
+      <div
+        data-testid="seed-invoice-hint"
+        class="card mb-6 flex flex-col px-5 py-4 sm:flex-row sm:items-center gap-3 print:hidden"
+        role="region"
+        aria-label="Sample invoice ready to edit"
+      >
+        <div class="flex items-start gap-3 flex-1">
+          <p class="text-sm text-gray-700">
+            <strong class="font-semibold text-gray-900">This is a sample invoice.</strong> Copy it into a fresh draft, fill in your client and send it. It doesn't count against your free limit.
+          </p>
+        </div>
+        <% if (seedForCta) { %>
+          <form
+            action="/invoices/<%= seedForCta.id %>/duplicate"
+            method="POST"
+            class="shrink-0"
+            data-testid="seed-invoice-hint-duplicate-form"
+          >
+            <input type="hidden" name="_csrf" value="<%= locals.csrfToken || '' %>">
+            <input type="hidden" name="client_scope" value="new_client">
+            <button
+              type="submit"
+              data-testid="seed-invoice-hint-duplicate-cta"
+              class="btn btn-secondary w-full sm:w-auto"
+            >
+              Turn this into a real invoice
+            </button>
+          </form>
+        <% } %>
+      </div>
+    <% } %>
