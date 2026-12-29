@@ -2,13 +2,17 @@ const express = require('express');
 // The SDK throws when constructed without a key. The placeholder keeps the app
 // bootable without Stripe configured; calls then fail and are handled per route.
 const stripe = require('stripe')(process.env.STRIPE_SECRET_KEY || 'sk_not_configured');
+const bcrypt = require('bcrypt');
 const { db, pool } = require('../db');
 const { requireAuth } = require('../middleware/auth');
-const { isValidWebhookUrl, firePaidWebhook, buildPaidPayload } = require('../lib/outbound-webhook');
+const { authLimiter } = require('../middleware/rate-limit');
+const { requestPasswordReset } = require('../lib/password-reset');
+const { signIn } = require('../lib/sign-in');
+const { isValidWebhookUrl } = require('../lib/outbound-webhook');
 const { sendPaidNotificationEmail } = require('../lib/email');
 const { getCompetitorPricing } = require('../lib/competitor-pricing');
-const { triggerFirstPaidCelebration } = require('../lib/celebration');
-const { triggerPaidReceipt } = require('../lib/paid-receipt');
+const { announcePaid } = require('../lib/invoice-paid');
+const { ensurePayLink } = require('../lib/pay-link');
 const { creditReferrerForSubscription } = require('../lib/referral');
 const {
   normalizeVenmoHandle,
@@ -24,6 +28,7 @@ const {
   START_MIN: INVOICE_START_MIN,
   START_MAX: INVOICE_START_MAX
 } = require('../lib/invoice-number');
+
 
 const router = express.Router();
 
@@ -268,6 +273,8 @@ router.post('/webhook', express.raw({ type: 'application/json' }), async (req, r
 
   try {
     switch (event.type) {
+      // Bank debits complete first and clear days later, in their own event.
+      case 'checkout.session.async_payment_succeeded':
       case 'checkout.session.completed': {
         const session = event.data.object;
         if (session.mode === 'subscription') {
@@ -307,18 +314,27 @@ router.post('/webhook', express.raw({ type: 'application/json' }), async (req, r
               .catch(e => console.error('Referral credit error:', e && e.message));
           }
         } else if (session.mode === 'payment' && session.payment_link) {
-          // Invoice Payment Link was paid — mark the invoice as paid.
-          const updated = await db.markInvoicePaidByPaymentLinkId(session.payment_link);
+          if (session.payment_status === 'unpaid') break;
+          // Recording is safe to repeat, so a failure is reported to Stripe,
+          // which then delivers the event again.
+          let updated;
+          try {
+            updated = await db.markInvoicePaidByPaymentLinkId(session.payment_link, {
+              sessionId: session.id,
+              amount: session.amount_total == null ? null
+                : session.amount_total / (session.currency === 'jpy' ? 1 : 100),
+              invoiceId: Number(session.metadata && session.metadata.invoice_id)
+            });
+          } catch (err) {
+            console.error('Recording an invoice payment failed:', err);
+            return res.status(500).json({ error: 'payment_not_recorded' });
+          }
           if (!updated) {
-            console.warn(`No invoice found for payment_link ${session.payment_link}`);
+            console.warn(`No unrecorded payment for payment_link ${session.payment_link}`);
           } else {
             const owner = await db.getUserById(updated.user_id);
-            // Fire the outbound Zapier-style webhook for Pro/Agency users.
-            if (owner && ['pro', 'business', 'agency'].includes(owner.plan) && owner.webhook_url) {
-              firePaidWebhook(owner.webhook_url, buildPaidPayload(updated))
-                .then(r => { if (!r.ok) console.warn(`webhook ${owner.webhook_url} failed:`, r.reason || r.status); })
-                .catch(e => console.error('Outbound webhook error:', e && e.message));
-            }
+            // Whatever this link charged is no longer owed.
+            if (updated.payment_link_url) await ensurePayLink(db, updated, owner);
             // The "cha-ching" moment — email the freelancer the instant the
             // client's payment cleared. Fire-and-forget so a Resend outage
             // never blocks the webhook 200 response. `not_configured` is a
@@ -332,21 +348,7 @@ router.post('/webhook', express.raw({ type: 'application/json' }), async (req, r
                 })
                 .catch(e => console.error('Paid notification error:', e && e.message));
             }
-            // First-paid celebration (#49). Same idempotent one-shot the
-            // manual mark-paid flow uses — fires the referral email exactly
-            // once on the user's very first paid invoice.
-            if (owner) {
-              triggerFirstPaidCelebration(db, owner.id)
-                .catch(e => console.error('First-paid celebration error:', e && e.message));
-            }
-            // Client-facing paid receipt — fires the close-the-loop email to
-            // the client when client_email is set on the invoice. Idempotent
-            // per invoice; a Stripe webhook retry on the same payment_link
-            // never re-sends.
-            if (owner) {
-              triggerPaidReceipt(db, updated, owner)
-                .catch(e => console.error('Paid-receipt error:', e && e.message));
-            }
+            if (updated.status === 'paid' && !updated.was_paid) announcePaid(db, updated, owner);
           }
         }
         break;
@@ -463,6 +465,39 @@ router.post('/payment-instructions', requireAuth, async (req, res) => {
     req.session.flash = { type: 'error', message: 'Could not save payment instructions.' };
     return res.redirect(returnTo);
   }
+});
+
+router.post('/password', requireAuth, authLimiter, async (req, res) => {
+  const back = (type, message) => {
+    req.session.flash = { type, message };
+    res.redirect('/billing/settings#password');
+  };
+  const current = String(req.body.current_password || '');
+  const next = String(req.body.new_password || '');
+  try {
+    const user = await db.getUserById(req.session.user.id);
+    if (!user) return res.redirect('/auth/login');
+    if (next.length < 8) return back('error', 'Password must be at least 8 characters.');
+    if (!(await bcrypt.compare(current, user.password_hash))) {
+      return back('error', 'That is not your current password.');
+    }
+    await db.updateUser(user.id, { password_hash: await bcrypt.hash(next, 12) });
+    // Whoever else is signed in with the old password has to sign in again.
+    await db.endSessions(user.id);
+    await signIn(req, user);
+    back('success', 'Password changed.');
+  } catch (err) {
+    console.error('Change password error:', err);
+    back('error', 'Could not change your password. Please try again.');
+  }
+});
+
+router.post('/password/link', requireAuth, authLimiter, async (req, res) => {
+  const result = await requestPasswordReset(db, req.session.user.email);
+  req.session.flash = result.sent
+    ? { type: 'success', message: `We sent a link to ${req.session.user.email}.` }
+    : { type: 'error', message: 'Could not send the email. Please try again later.' };
+  res.redirect('/billing/settings#password');
 });
 
 router.post('/settings', requireAuth, async (req, res) => {

@@ -62,13 +62,13 @@ test('db.getRecentRevenueStats: SQL contains a FILTER for status IN (\'sent\',\'
     // — correct) or too many (paid-included — wrong).
     assert.match(
       captured.sql,
-      /FILTER\s*\(\s*WHERE\s+status\s+IN\s*\(\s*'sent'\s*,\s*'overdue'\s*\)\s*\)/i,
+      /COUNT\(\*\) FROM mine WHERE status IN \('sent', 'overdue'\)\)/i,
       'unpaid-count FILTER must scope to status IN (\'sent\',\'overdue\')'
     );
     // The paid-window aggregates retain their `status='paid' AND updated_at >= ...` filter.
     assert.match(
       captured.sql,
-      /FILTER\s*\(\s*WHERE\s+status\s*=\s*'paid'/i,
+      /WHERE status = 'paid' AND total > amount_paid/i,
       'paid-aggregate FILTERs must remain in the SQL'
     );
   } finally {
@@ -92,7 +92,7 @@ test('db.getRecentRevenueStats: unpaid_count is NOT bounded by the trailing wind
     // is about ALL open invoices, not just ones modified recently. Capture
     // the unpaid-count FILTER and assert no updated_at predicate.
     const unpaidFilterMatch = captured.sql.match(
-      /COUNT\(\*\)\s+FILTER\s*\(\s*WHERE\s+status\s+IN\s*\(\s*'sent'\s*,\s*'overdue'\s*\)\s*\)/i
+      /COUNT\(\*\) FROM mine WHERE status IN \('sent', 'overdue'\)\)/i
     );
     assert.ok(unpaidFilterMatch, 'unpaid-count FILTER must exist as a standalone clause');
     // The match captures only the FILTER clause; an updated_at predicate

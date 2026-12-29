@@ -25,7 +25,10 @@ const CLIENTS = [
 const PRO = ['draft', 'sent', 'overdue', 'paid', 'paid', 'sent', 'paid', 'paid', 'paid', 'draft', 'paid', 'paid', 'paid', 'paid', 'paid'];
 const FREE = ['draft', 'sent'];
 
+const isoIn = (days) => new Date(Date.now() + days * DAY).toISOString().slice(0, 10);
+
 async function seedInvoices(userId, statuses) {
+  const created = [];
   for (const [i, status] of statuses.entries()) {
     const [client, email, base] = CLIENTS[i % CLIENTS.length];
     const age = i * 12;
@@ -55,7 +58,9 @@ async function seedInvoices(userId, statuses) {
         [invoice.id, crypto.randomBytes(8).toString('hex')]
       );
     }
+    created.push(invoice);
   }
+  return created;
 }
 
 (async () => {
@@ -72,7 +77,10 @@ async function seedInvoices(userId, statuses) {
 
   const pro = await create('pro@demo.test');
   await profile(pro.id, 'pro');
-  await seedInvoices(pro.id, PRO);
+  const invoices = await seedInvoices(pro.id, PRO);
+  await db.recordPayment(invoices[1].id, pro.id, { amount: 1000, method: 'bank', paid_on: isoIn(-2), note: 'Deposit' });
+  await db.saveRecurring(invoices[4].id, pro.id, { frequency: 'monthly', first_run: isoIn(12), end_date: null, auto_send: true });
+  await db.saveRecurring(invoices[0].id, pro.id, { frequency: 'quarterly', first_run: isoIn(30), end_date: isoIn(400), auto_send: false });
   const free = await create('free@demo.test');
   await profile(free.id, 'free');
   await seedInvoices(free.id, FREE);

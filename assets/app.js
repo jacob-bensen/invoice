@@ -25,6 +25,40 @@
     }
   });
 
+  // Menus built on <details data-menu> close on Escape or a click elsewhere.
+  function closeMenus(except) {
+    document.querySelectorAll('details[data-menu][open]').forEach(function (menu) {
+      if (menu !== except) menu.open = false;
+    });
+  }
+  document.addEventListener('click', function (e) { closeMenus(e.target.closest('details[data-menu]')); });
+  document.addEventListener('keydown', function (e) {
+    var menu = e.key === 'Escape' && document.querySelector('details[data-menu][open]');
+    if (menu) { menu.open = false; menu.querySelector('summary').focus(); }
+  });
+
+  // A second click on a submit button must not create a second invoice.
+  document.addEventListener('submit', function (e) {
+    var form = e.target;
+    if (e.defaultPrevented || form.method !== 'post') return;
+    if (form.dataset.sending) { e.preventDefault(); return; }
+    form.dataset.sending = 'true';
+    delete form.dataset.changed;
+  });
+  // Coming back with the Back button shows the page as it was left.
+  window.addEventListener('pageshow', function () {
+    document.querySelectorAll('form[data-sending]').forEach(function (f) { delete f.dataset.sending; });
+  });
+
+  // Forms marked data-guard ask before losing what was typed.
+  document.addEventListener('input', function (e) {
+    var form = e.target.closest('form[data-guard]');
+    if (form) form.dataset.changed = 'true';
+  });
+  window.addEventListener('beforeunload', function (e) {
+    if (document.querySelector('form[data-changed]')) e.preventDefault();
+  });
+
   // Invoice and client lists: status tabs plus a search box, filtering rows
   // already on the page. The tab is kept in the URL hash so Back restores it.
   document.addEventListener('DOMContentLoaded', function () {

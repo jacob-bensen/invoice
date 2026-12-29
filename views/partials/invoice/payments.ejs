@@ -1,0 +1,66 @@
+<%
+  const list = locals.payments || [];
+  const total = Number(invoice.total) || 0;
+  const paid = Number(invoice.amount_paid) || 0;
+  const isOpen = invoice.status === 'sent' || invoice.status === 'overdue';
+  const balance = isOpen ? Math.max(0, Math.round((total - paid) * 100) / 100) : 0;
+  const day = (d) => new Date(d).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+  const digits = currency === 'JPY' ? 0 : 2;
+-%>
+<section class="border-t border-gray-200 py-5" id="payments" data-testid="payments-card">
+  <h2 class="text-sm font-semibold text-gray-900">Payments</h2>
+  <% if (isOpen) { %>
+    <p class="num mt-2 text-2xl font-semibold tracking-tight text-gray-900" data-testid="payments-balance"><%= money(balance) %></p>
+    <p class="text-sm text-gray-600"><%= paid > 0 ? `still owed. ${money(paid)} of ${money(total)} received.` : 'owed, nothing received yet' %></p>
+    <% if (paid > 0) { %>
+      <div class="mt-3 h-1.5 overflow-hidden rounded-full bg-gray-200" aria-hidden="true"><div class="h-full rounded-full bg-green-600" style="width: <%= Math.min(100, Math.round(paid / total * 100)) %>%"></div></div>
+    <% } %>
+  <% } else if (!list.length) { %>
+    <p class="mt-1 text-sm text-gray-600"><%= money(total) %> received in full.</p>
+  <% } %>
+
+  <% if (list.length) { %>
+    <ul class="mt-3 divide-y divide-gray-200 text-sm">
+      <% list.forEach((p) => { %>
+        <li class="flex items-start gap-3 py-2.5" data-testid="payment-row">
+          <div class="min-w-0 flex-1">
+            <p class="num font-medium text-gray-900"><%= money(p.amount) %></p>
+            <p class="text-[13px] text-gray-600"><%= day(p.paid_on) %><% if (paymentLabels[p.method]) { %>, <%= paymentLabels[p.method] %><% } %></p>
+            <% if (p.note) { %><p class="text-[13px] break-words text-gray-600"><%= p.note %></p><% } %>
+          </div>
+          <% if (!p.external_id) { %>
+            <form action="/invoices/<%= invoice.id %>/payments/<%= p.id %>/delete" method="POST"
+              onsubmit="return confirm('Remove this payment?<%= invoice.status === 'paid' ? ' The invoice goes back to unpaid.' : '' %>')">
+              <input type="hidden" name="_csrf" value="<%= locals.csrfToken || '' %>">
+              <button class="row-action -mr-2" aria-label="Remove the payment of <%= money(p.amount) %>"><%- include('../icon', { name: 'trash', cls: 'size-3.5' }) %></button>
+            </form>
+          <% } %>
+        </li>
+      <% }) %>
+    </ul>
+  <% } %>
+
+  <% if (isOpen && balance > 0) { %>
+    <details class="mt-4" data-testid="record-payment">
+      <summary class="btn btn-secondary w-full list-none [&::-webkit-details-marker]:hidden"><%- include('../icon', { name: 'plus' }) %> Record a payment</summary>
+      <form action="/invoices/<%= invoice.id %>/payments" method="POST" class="mt-4 space-y-3">
+        <input type="hidden" name="_csrf" value="<%= locals.csrfToken || '' %>">
+        <label class="field">Amount received
+          <input type="number" name="amount" required inputmode="decimal" min="<%= digits ? '0.01' : '1' %>" step="<%= digits ? '0.01' : '1' %>" max="<%= balance %>" value="<%= balance.toFixed(digits) %>">
+        </label>
+        <label class="field">Date
+          <input type="date" name="paid_on" required value="<%= todayIso %>" max="<%= todayIso %>">
+        </label>
+        <label class="field">How they paid
+          <select name="method">
+            <% Object.entries(paymentMethodOptions).forEach(([value, label]) => { %><option value="<%= value %>"><%= label %></option><% }) %>
+          </select>
+        </label>
+        <label class="field"><span>Note <span class="font-normal text-gray-600">(only you see this)</span></span>
+          <input type="text" name="note" maxlength="200" placeholder="Reference, check number">
+        </label>
+        <button class="btn btn-primary w-full">Save payment</button>
+      </form>
+    </details>
+  <% } %>
+</section>

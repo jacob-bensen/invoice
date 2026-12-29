@@ -10,6 +10,9 @@ const pool = new Pool({
 
 const db = {
   query: (text, params) => pool.query(text, params),
+  ...require('./db/payments')(pool),
+  ...require('./db/clients')(pool),
+  ...require('./db/recurring')(pool),
 
   async getUserByEmail(email) {
     const { rows } = await pool.query('SELECT * FROM users WHERE email = $1', [email]);
@@ -40,6 +43,11 @@ const db = {
       [email, password_hash, name]
     );
     return rows[0];
+  },
+
+  // Signs the user out everywhere.
+  async endSessions(userId) {
+    await pool.query("DELETE FROM session WHERE sess->'user'->>'id' = $1", [String(userId)]);
   },
 
   async updateUser(id, fields) {
@@ -151,16 +159,16 @@ const db = {
   async createInvoice(data) {
     const {
       user_id, invoice_number, client_name, client_email, client_address, client_phone,
-      items, subtotal, tax_rate, tax_amount, total, notes, due_date, issued_date
+      items, subtotal, tax_rate, tax_amount, total, notes, due_date, issued_date, currency
     } = data;
     const { rows } = await pool.query(
       `INSERT INTO invoices
         (user_id, invoice_number, client_name, client_email, client_address, client_phone,
-         items, subtotal, tax_rate, tax_amount, total, notes, due_date, issued_date)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14)
+         items, subtotal, tax_rate, tax_amount, total, notes, due_date, issued_date, currency)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15)
        RETURNING *`,
       [user_id, invoice_number, client_name, client_email, client_address, client_phone || null,
-       JSON.stringify(items), subtotal, tax_rate, tax_amount, total, notes, due_date, issued_date]
+       JSON.stringify(items), subtotal, tax_rate, tax_amount, total, notes, due_date, issued_date, currency || null]
     );
     await pool.query('UPDATE users SET invoice_count = invoice_count + 1 WHERE id = $1', [user_id]);
     return rows[0];
@@ -174,8 +182,8 @@ const db = {
    * WHERE clause; a cross-tenant id returns null without any write.
    *
    * The copy preserves the parts a freelancer almost always wants again
-   * (client_name, client_email, client_address, items, subtotal, tax_rate,
-   * tax_amount, total, notes) and resets the lifecycle bookkeeping the new
+   * (the client's current details, items, subtotal, tax_rate, tax_amount,
+   * total, notes, currency) and resets the lifecycle bookkeeping the new
    * draft must start clean on (status='draft', is_seed=false,
    * payment_link_url/_id, public_token, view_count/first_viewed_at/
    * last_viewed_at, sent_via_share_*_at, payment_claim_*, last_reminder_sent_at).
@@ -200,23 +208,24 @@ const db = {
   async duplicateInvoice(sourceId, userId, { invoice_number, issued_date, due_date, clearClient }) {
     if (!sourceId || !userId || !invoice_number) return null;
     const clientProjection = clearClient === true
-      ? "'', NULL, NULL"
-      : 'client_name, client_email, client_address';
+      ? "'', NULL, NULL, NULL"
+      : `COALESCE(c.name, i.client_name), CASE WHEN c.id IS NULL THEN i.client_email ELSE c.email END,
+           COALESCE(c.address, i.client_address), COALESCE(c.phone, i.client_phone)`;
     const client = await pool.connect();
     try {
       await client.query('BEGIN');
       const { rows } = await client.query(
         `INSERT INTO invoices (
-           user_id, invoice_number, client_name, client_email, client_address,
-           items, subtotal, tax_rate, tax_amount, total, notes,
+           user_id, invoice_number, client_name, client_email, client_address, client_phone,
+           items, subtotal, tax_rate, tax_amount, total, notes, currency,
            issued_date, due_date, status, is_seed
          )
          SELECT
-           user_id, $3, ${clientProjection},
-           items, subtotal, tax_rate, tax_amount, total, notes,
+           i.user_id, $3, ${clientProjection},
+           i.items, i.subtotal, i.tax_rate, i.tax_amount, i.total, i.notes, i.currency,
            $4, $5, 'draft', false
-         FROM invoices
-         WHERE id = $1 AND user_id = $2
+         FROM invoices i LEFT JOIN clients c ON c.id = i.client_id
+         WHERE i.id = $1 AND i.user_id = $2
          RETURNING *`,
         [sourceId, userId, invoice_number, issued_date, due_date]
       );
@@ -241,17 +250,17 @@ const db = {
   async updateInvoice(id, userId, data) {
     const {
       client_name, client_email, client_address, client_phone,
-      items, subtotal, tax_rate, tax_amount, total, notes, due_date, issued_date, status
+      items, subtotal, tax_rate, tax_amount, total, notes, due_date, issued_date, status, currency
     } = data;
     const { rows } = await pool.query(
       `UPDATE invoices SET
         client_name=$3, client_email=$4, client_address=$5, client_phone=$15,
         items=$6, subtotal=$7, tax_rate=$8, tax_amount=$9, total=$10,
-        notes=$11, due_date=$12, issued_date=$13, status=$14, updated_at=NOW()
+        notes=$11, due_date=$12, issued_date=$13, status=$14, currency=COALESCE($16, currency), updated_at=NOW()
        WHERE id=$1 AND user_id=$2 RETURNING *`,
       [id, userId, client_name, client_email, client_address,
        JSON.stringify(items), subtotal, tax_rate, tax_amount, total, notes, due_date, issued_date, status,
-       client_phone || null]
+       client_phone || null, currency || null]
     );
     return rows[0] || null;
   },
@@ -264,20 +273,11 @@ const db = {
     return rows[0] || null;
   },
 
-  async setInvoicePaymentLink(id, userId, url, linkId) {
+  async setInvoicePaymentLink(id, userId, url, linkId, amount = null) {
     const { rows } = await pool.query(
-      `UPDATE invoices SET payment_link_url=$3, payment_link_id=$4, updated_at=NOW()
+      `UPDATE invoices SET payment_link_url=$3, payment_link_id=$4, payment_link_amount=$5, updated_at=NOW()
        WHERE id=$1 AND user_id=$2 RETURNING *`,
-      [id, userId, url, linkId]
-    );
-    return rows[0] || null;
-  },
-
-  async markInvoicePaidByPaymentLinkId(linkId) {
-    const { rows } = await pool.query(
-      `UPDATE invoices SET status='paid', updated_at=NOW()
-       WHERE payment_link_id=$1 AND status <> 'paid' RETURNING *`,
-      [linkId]
+      [id, userId, url, linkId, amount]
     );
     return rows[0] || null;
   },
@@ -313,6 +313,7 @@ const db = {
          i.client_name      AS client_name,
          i.client_email     AS client_email,
          i.total            AS total,
+         i.amount_paid      AS amount_paid,
          i.currency AS currency,
          i.due_date         AS due_date,
          i.payment_link_url AS payment_link_url,
@@ -330,8 +331,11 @@ const db = {
          AND i.due_date IS NOT NULL
          AND i.due_date < CURRENT_DATE
          AND u.plan IN ('pro', 'business', 'agency')
+         AND i.is_seed IS NOT TRUE
          AND (i.last_reminder_sent_at IS NULL
               OR i.last_reminder_sent_at < NOW() - ($1 * INTERVAL '1 day'))
+         AND (i.last_reminder_email_at IS NULL
+              OR i.last_reminder_email_at < NOW() - ($1 * INTERVAL '1 day'))
        ORDER BY i.due_date ASC
        LIMIT 500`,
       [cooldownDays]
@@ -339,7 +343,7 @@ const db = {
     return rows;
   },
 
-  async markInvoiceReminderSent(invoiceId) {
+  async markAutoReminderSent(invoiceId) {
     const { rows } = await pool.query(
       `UPDATE invoices SET last_reminder_sent_at = NOW(), updated_at = NOW()
         WHERE id = $1 RETURNING id, last_reminder_sent_at`,
@@ -370,6 +374,7 @@ const db = {
          i.client_name      AS client_name,
          i.client_email     AS client_email,
          i.total            AS total,
+         i.amount_paid      AS amount_paid,
          i.currency AS currency,
          i.due_date         AS due_date,
          i.payment_link_url AS payment_link_url,
@@ -453,7 +458,7 @@ const db = {
       ? Math.floor(minAgeHours)
       : 48;
     const { rows } = await pool.query(
-      `SELECT id, invoice_number, client_name, total, first_viewed_at, view_count, status,
+      `SELECT id, invoice_number, client_name, total, amount_paid, currency, first_viewed_at, view_count, status,
               public_token, client_email, due_date
          FROM invoices
         WHERE user_id = $1
@@ -492,7 +497,7 @@ const db = {
       ? Math.floor(withinMinutes)
       : 60;
     const { rows } = await pool.query(
-      `SELECT id, invoice_number, client_name, total, first_viewed_at,
+      `SELECT id, invoice_number, client_name, total, amount_paid, currency, first_viewed_at,
               last_viewed_at, view_count, status, public_token, client_email,
               due_date
          FROM invoices
@@ -526,7 +531,7 @@ const db = {
       ? Math.floor(minAgeHours)
       : 72;
     const { rows } = await pool.query(
-      `SELECT id, invoice_number, client_name, client_email, total, due_date,
+      `SELECT id, invoice_number, client_name, client_email, total, amount_paid, currency, due_date,
               sent_via_share_intent_at, status, public_token
          FROM invoices
         WHERE user_id = $1
@@ -566,7 +571,7 @@ const db = {
   async getOldestOverdueInvoice(userId) {
     if (!userId) return null;
     const { rows } = await pool.query(
-      `SELECT id, invoice_number, client_name, client_email, total, due_date, status,
+      `SELECT id, invoice_number, client_name, client_email, total, amount_paid, currency, due_date, status,
               first_viewed_at, sent_via_share_intent_at, public_token
          FROM invoices
         WHERE user_id = $1
@@ -606,7 +611,7 @@ const db = {
   async getOldestPendingPaymentClaim(userId) {
     if (!userId) return null;
     const { rows } = await pool.query(
-      `SELECT id, invoice_number, client_name, total, status, due_date,
+      `SELECT id, invoice_number, client_name, total, amount_paid, currency, status, due_date,
               payment_claimed_at, payment_claim_method,
               payment_claim_reference, payment_claim_note,
               first_viewed_at
@@ -1125,7 +1130,7 @@ const db = {
          u.plan               AS plan,
          u.unsubscribe_token  AS unsubscribe_token,
          COUNT(i.id)::int     AS overdue_count,
-         COALESCE(SUM(i.total), 0)::text AS overdue_total,
+         COALESCE(SUM(i.total - i.amount_paid), 0)::text AS overdue_total,
          u.default_currency   AS currency,
          MIN(i.due_date)      AS oldest_due_date,
          MAX(i.due_date)      AS newest_due_date
@@ -1576,14 +1581,27 @@ const db = {
     // not bounded by the trailing window because the CTA is about
     // follow-ups on all open invoices, not invoices opened in the last N days.
     const { rows } = await pool.query(
-      `SELECT
-         COALESCE(SUM(total) FILTER (WHERE status = 'paid' AND COALESCE(paid_at, updated_at) >= NOW() - ($2 * INTERVAL '1 day')), 0)::text AS total_paid,
-         COUNT(*) FILTER (WHERE status = 'paid' AND COALESCE(paid_at, updated_at) >= NOW() - ($2 * INTERVAL '1 day'))::int                AS invoice_count,
-         COUNT(DISTINCT LOWER(COALESCE(NULLIF(client_email, ''), client_name)))
-           FILTER (WHERE status = 'paid' AND COALESCE(paid_at, updated_at) >= NOW() - ($2 * INTERVAL '1 day'))::int                       AS client_count,
-         COUNT(*) FILTER (WHERE status IN ('sent', 'overdue'))::int                                                    AS unpaid_count
-         FROM invoices
-        WHERE user_id = $1`,
+      `WITH mine AS (
+         SELECT i.* FROM invoices i JOIN users u ON u.id = i.user_id
+          WHERE i.user_id = $1 AND i.is_seed IS NOT TRUE
+            AND (i.currency IS NULL OR i.currency = u.default_currency)
+       ), receipts AS (
+         SELECT m.id, m.client_email, m.client_name, p.amount
+           FROM payments p JOIN mine m ON m.id = p.invoice_id
+          WHERE p.paid_on >= CURRENT_DATE - $2::int
+         UNION ALL
+         -- The unrecorded rest of an invoice that was marked paid by hand.
+         SELECT id, client_email, client_name, total - amount_paid
+           FROM mine
+          WHERE status = 'paid' AND total > amount_paid
+            AND COALESCE(paid_at, updated_at) >= NOW() - ($2::int * INTERVAL '1 day')
+       )
+       SELECT
+         COALESCE(SUM(amount), 0)::text AS total_paid,
+         COUNT(DISTINCT id)::int        AS invoice_count,
+         COUNT(DISTINCT LOWER(COALESCE(NULLIF(client_email, ''), client_name)))::int AS client_count,
+         (SELECT COUNT(*) FROM mine WHERE status IN ('sent', 'overdue'))::int AS unpaid_count
+         FROM receipts`,
       [userId, window]
     );
     const row = rows[0] || { total_paid: '0', invoice_count: 0, client_count: 0, unpaid_count: 0 };
@@ -1597,29 +1615,20 @@ const db = {
   },
 
   /*
-   * Returns up to `limit` most-recent unique clients for a user, deduplicated
-   * by email-then-name. Powers the "quick-pick recent clients" dropdown on
-   * the invoice form (INTERNAL_TODO #63). DISTINCT ON groups by the
-   * lowercased email (or the lowercased name when email is missing) so two
-   * invoices to the same address don't produce two dropdown entries even if
-   * the freelancer typed the email with different casing.
+   * Returns up to `limit` clients, most recently invoiced first, with their
+   * current details. Powers the client pickers on the invoice forms and the
+   * dashboard.
    */
   async getRecentClientsForUser(userId, limit = 10) {
     const cap = Math.max(1, Math.min(50, parseInt(limit, 10) || 10));
     const { rows } = await pool.query(
-      `SELECT client_name, client_email, client_address, client_phone
-         FROM (
-           SELECT DISTINCT ON (LOWER(COALESCE(NULLIF(client_email, ''), client_name)))
-                  client_name, client_email, client_address, client_phone, created_at
-             FROM invoices
-            WHERE user_id = $1
-              AND client_name IS NOT NULL
-              AND client_name <> ''
-            ORDER BY LOWER(COALESCE(NULLIF(client_email, ''), client_name)),
-                     created_at DESC
-         ) AS uniq
-         ORDER BY created_at DESC
-         LIMIT $2`,
+      `SELECT c.name AS client_name, c.email AS client_email, c.address AS client_address, c.phone AS client_phone
+         FROM clients c
+         JOIN (SELECT client_id, MAX(created_at) AS last FROM invoices
+                WHERE user_id = $1 AND client_id IS NOT NULL GROUP BY client_id) i ON i.client_id = c.id
+        WHERE c.user_id = $1
+        ORDER BY i.last DESC
+        LIMIT $2`,
       [userId, cap]
     );
     return rows;
@@ -2041,7 +2050,7 @@ const db = {
          i.id, i.invoice_number, i.client_name, i.client_email, i.client_address, i.client_phone,
          i.items, i.subtotal, i.tax_rate, i.tax_amount, i.total, i.currency, i.notes,
          i.status, i.issued_date, i.due_date,
-         i.payment_link_url, i.public_token, i.is_seed,
+         i.payment_link_url, i.payment_link_id, i.payment_link_amount, i.amount_paid, i.public_token, i.is_seed,
          i.payment_claimed_at, i.payment_claim_method, i.payment_claim_reference,
          u.id              AS owner_id,
          u.name            AS owner_name,

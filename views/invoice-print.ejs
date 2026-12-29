@@ -168,6 +168,17 @@
         <span>Total</span>
         <span data-testid="invoice-print-total"><%= _printFmt(invoice.total, _printCcy) %></span>
       </div>
+      <% const _paid = invoice.status === 'paid' ? 0 : Number(invoice.amount_paid) || 0; %>
+      <% if (_paid > 0) { %>
+        <div class="totals-row" style="margin-top: 8px;">
+          <span>Paid</span>
+          <span>&minus;<%= _printFmt(_paid, _printCcy) %></span>
+        </div>
+        <div class="totals-total">
+          <span>Balance due</span>
+          <span data-testid="invoice-print-balance"><%= _printFmt(invoice.total - _paid, _printCcy) %></span>
+        </div>
+      <% } %>
     </div>
   </div>
 

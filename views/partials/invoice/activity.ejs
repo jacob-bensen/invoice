@@ -1,0 +1,14 @@
+<section class="border-t border-gray-200 py-5" data-testid="activity-card">
+  <h2 class="text-sm font-semibold text-gray-900">Activity</h2>
+  <ol class="mt-3 space-y-3 text-sm">
+    <% activity.forEach((e) => { %>
+      <li class="flex gap-3">
+        <span class="mt-1.5 size-1.5 flex-none rounded-full bg-gray-500" aria-hidden="true"></span>
+        <div>
+          <p class="text-gray-900"><%= e.text %></p>
+          <p class="text-[13px] text-gray-600"><time datetime="<%= e.at.toISOString() %>"><%= e.at.toLocaleString('en-US', e.day ? { month: 'short', day: 'numeric', year: 'numeric' } : { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' }) %></time></p>
+        </div>
+      </li>
+    <% }) %>
+  </ol>
+</section>

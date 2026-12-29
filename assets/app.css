@@ -229,6 +229,9 @@
   .attn-link { @apply font-medium text-gray-900 underline decoration-gray-300 underline-offset-4 hover:decoration-gray-900; }
   .attn-actions { @apply flex flex-none flex-wrap items-center gap-2; }
 
+  .field { @apply block text-sm font-medium text-gray-800; }
+  .field > :is(input, select, textarea) { @apply mt-1 block w-full rounded-lg px-3 py-2 text-sm font-normal; }
+
   .channels { @apply -ml-2 mt-1.5 flex flex-wrap items-center; }
   .channel { @apply inline-flex min-h-8 items-center gap-1.5 rounded-md px-2 text-[13px] font-medium text-gray-600 transition hover:bg-gray-100 hover:text-gray-900; }
   .channel .icon { width: 0.9375rem; height: 0.9375rem; }

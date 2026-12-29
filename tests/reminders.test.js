@@ -6,7 +6,7 @@
  * Covers:
  *  1. processOverdueReminders sends a reminder for a Pro invoice that is
  *     past due and never reminded; stamps last_reminder_sent_at via
- *     db.markInvoiceReminderSent.
+ *     db.markAutoReminderSent.
  *  2. Free-plan rows are skipped (defence-in-depth: the SQL filter would
  *     already exclude them, but the orchestrator re-checks the plan).
  *  3. Rows missing client_email are skipped without error.
@@ -104,7 +104,7 @@ function fakeDb(rows = []) {
     rows,
     stamped,
     async getOverdueInvoicesForReminders() { return rows; },
-    async markInvoiceReminderSent(id) {
+    async markAutoReminderSent(id) {
       stamped.push(id);
       return { id, last_reminder_sent_at: new Date() };
     }
@@ -290,7 +290,7 @@ async function testIdempotentAcrossRunsViaCooldown() {
       // Simulate the SQL cooldown filter: excludes rows already stamped.
       return pool.filter(r => !stamped.includes(r.invoice_id));
     },
-    async markInvoiceReminderSent(id) {
+    async markAutoReminderSent(id) {
       stamped.push(id);
       return { id };
     }
@@ -317,7 +317,7 @@ async function testIdempotentAcrossRunsViaCooldown() {
 async function testQueryFailureBubblesAsErrorSummary() {
   const db = {
     async getOverdueInvoicesForReminders() { throw new Error('PG down'); },
-    async markInvoiceReminderSent() { throw new Error('should not be called'); }
+    async markAutoReminderSent() { throw new Error('should not be called'); }
   };
   const summary = await reminders.processOverdueReminders({
     db,

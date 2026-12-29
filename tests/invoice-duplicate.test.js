@@ -108,7 +108,7 @@ async function testDuplicateInvoiceSqlContractHappy() {
     assert.ok(/INSERT INTO invoices/i.test(insert.text), 'must INSERT into invoices');
     assert.ok(/SELECT/i.test(insert.text), 'must use INSERT…SELECT to copy in a single round-trip');
     assert.ok(/FROM invoices/i.test(insert.text), 'must SELECT FROM invoices');
-    assert.ok(/WHERE id = \$1 AND user_id = \$2/i.test(insert.text),
+    assert.ok(/WHERE i\.id = \$1 AND i\.user_id = \$2/i.test(insert.text),
       'owner gate must be WHERE id=$1 AND user_id=$2 (cross-tenant returns null without write)');
     assert.ok(/'draft'/i.test(insert.text),
       'INSERT must hardcode status=\'draft\' so duplicate of a paid/overdue invoice starts as a fresh draft');

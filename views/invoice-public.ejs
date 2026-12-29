@@ -32,6 +32,8 @@
         return sym + n.toFixed(2);
       };
   function money(amount) { return _fmt(amount, _invoiceCurrency); }
+  const paidSoFar = invoice.status === 'paid' ? 0 : Number(invoice.amount_paid) || 0;
+  const amountDue = Math.max(0, Number(invoice.total) - paidSoFar);
 %>
 
 <%
@@ -81,9 +83,9 @@
   <div class="max-w-4xl mx-auto flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
     <div class="text-sm text-gray-600">
       <span class="font-semibold text-gray-900"><%= ownerBusinessName %></span>
-      <span class="text-gray-400"> sent you an invoice</span>
+      <span class="text-gray-600"> sent you an invoice</span>
     </div>
-    <a href="/" class="text-xs text-gray-400 hover:text-brand-700" data-testid="public-powered-by">
+    <a href="/" class="text-xs text-gray-600 hover:text-brand-700" data-testid="public-powered-by">
       Powered by <span class="font-semibold">DecentInvoice</span>
     </a>
   </div>
@@ -137,14 +139,14 @@
       <div class="flex-1 min-w-0">
         <p class="mb-1 text-lg font-semibold text-gray-900">Pay this invoice</p>
         <p class="text-gray-700 text-sm">
-          Pay <%= money(invoice.total) %> to
+          Pay <%= paidSoFar ? 'the remaining ' : '' %><%= money(amountDue) %> to
           <span class="font-semibold"><%= ownerBusinessName %></span>
           securely via Stripe.
         </p>
       </div>
       <a href="<%= invoice.payment_link_url %>" target="_blank" rel="noopener"
         class="btn btn-primary w-full px-6 py-3 text-base sm:w-auto">
-        Pay <%= money(invoice.total) %>
+        Pay <%= money(amountDue) %>
       </a>
     </div>
   <% } %>
@@ -205,7 +207,7 @@
           // and sends — same number of steps as the manual flow today,
           // but the handle is no longer hand-transcribed (the dominant
           // typo / wrong-recipient risk on Zelle).
-          const zelleAmountLabel = money(invoice.total);
+          const zelleAmountLabel = money(amountDue);
         %>
         <div class="mt-3 pt-3 border-t border-gray-100" data-testid="public-tap-to-pay-zelle"
              x-data="{ copied: false, async copy() { try { await navigator.clipboard.writeText('<%= tapToPay.zelle.handle %>'); this.copied = true; setTimeout(() => this.copied = false, 2500); } catch (e) {} } }">
@@ -213,7 +215,7 @@
             <div class="flex-1 min-w-0">
               <p class="text-sm font-semibold text-gray-900">Pay with Zelle</p>
               <p class="text-sm text-gray-700 mt-0.5">
-                <span class="text-gray-500"><%= tapToPay.zelle.kind === 'email' ? 'Send ' + zelleAmountLabel + ' to' : 'Send ' + zelleAmountLabel + ' to phone' %>:</span>
+                <span class="text-gray-600"><%= tapToPay.zelle.kind === 'email' ? 'Send ' + zelleAmountLabel + ' to' : 'Send ' + zelleAmountLabel + ' to phone' %>:</span>
                 <span class="font-mono font-semibold text-gray-900 break-all" data-testid="public-tap-to-pay-zelle-handle"><%= tapToPay.zelle.display %></span>
               </p>
             </div>
@@ -225,10 +227,10 @@
               <span x-show="copied" x-cloak>Copied ✓</span>
             </button>
           </div>
-          <p class="text-xs text-gray-400 mt-2">Open your bank's app, find Zelle (or "Send money"), and send <%= zelleAmountLabel %> to this <%= tapToPay.zelle.kind %>. Most US banks include Zelle for free.</p>
+          <p class="text-xs text-gray-600 mt-2">Open your bank's app, find Zelle (or "Send money"), and send <%= zelleAmountLabel %> to this <%= tapToPay.zelle.kind %>. Most US banks include Zelle for free.</p>
         </div>
       <% } %>
-      <p class="text-xs text-gray-400 mt-3">Tapping opens the app with the amount pre-filled. Send to <span class="font-semibold"><%= ownerBusinessName %></span>.</p>
+      <p class="text-xs text-gray-600 mt-3">Tapping opens the app with the amount pre-filled. Send to <span class="font-semibold"><%= ownerBusinessName %></span>.</p>
     </div>
   <% } %>
 
@@ -345,7 +347,7 @@
           >
             Notify <%= invoice.owner_business_name || invoice.owner_name || 'the sender' %>
           </button>
-          <p class="text-xs text-gray-400 ml-auto">DecentInvoice doesn&rsquo;t move money &mdash; the sender confirms once the funds land.</p>
+          <p class="text-xs text-gray-600 ml-auto">DecentInvoice doesn&rsquo;t move money &mdash; the sender confirms once the funds land.</p>
         </div>
       </form>
     </details>
@@ -357,18 +359,18 @@
       <div>
         <h2 class="text-2xl font-bold text-gray-900"><%= ownerBusinessName %></h2>
         <% if (ownerAddress) { %>
-          <p class="text-gray-400 text-sm mt-1 whitespace-pre-line"><%= ownerAddress %></p>
+          <p class="text-gray-600 text-sm mt-1 whitespace-pre-line"><%= ownerAddress %></p>
         <% } %>
         <% if (ownerEmail) { %>
-          <p class="text-gray-400 text-sm"><%= ownerEmail %></p>
+          <p class="text-gray-600 text-sm"><%= ownerEmail %></p>
         <% } %>
         <% if (ownerPhone) { %>
-          <p class="text-gray-400 text-sm"><%= ownerPhone %></p>
+          <p class="text-gray-600 text-sm"><%= ownerPhone %></p>
         <% } %>
       </div>
       <div class="text-right">
         <div class="text-2xl font-semibold tracking-tight text-gray-900">Invoice</div>
-        <div class="text-gray-500 text-sm mt-1">#<%= invoice.invoice_number %></div>
+        <div class="text-gray-600 text-sm mt-1">#<%= invoice.invoice_number %></div>
         <span class="status status-<%= shownStatus %> mt-2">
           <%= statusLabel %>
         </span>
@@ -379,18 +381,18 @@
       <div>
         <p class="text-sm font-semibold text-gray-900 mb-2">Bill To</p>
         <p class="font-semibold text-gray-800"><%= invoice.client_name %></p>
-        <% if (invoice.client_email) { %><p class="text-gray-500 text-sm"><%= invoice.client_email %></p><% } %>
-        <% if (invoice.client_address) { %><p class="text-gray-500 text-sm whitespace-pre-line"><%= invoice.client_address %></p><% } %>
+        <% if (invoice.client_email) { %><p class="text-gray-600 text-sm"><%= invoice.client_email %></p><% } %>
+        <% if (invoice.client_address) { %><p class="text-gray-600 text-sm whitespace-pre-line"><%= invoice.client_address %></p><% } %>
       </div>
       <div class="text-right">
         <div class="space-y-1 text-sm">
           <div class="flex justify-end gap-8">
-            <span class="text-gray-400">Issue Date</span>
+            <span class="text-gray-600">Issue Date</span>
             <span class="font-medium text-gray-700"><%= new Date(invoice.issued_date).toLocaleDateString('en-US', {month:'long', day:'numeric', year:'numeric'}) %></span>
           </div>
           <% if (invoice.due_date) { %>
           <div class="flex justify-end gap-8">
-            <span class="text-gray-400">Due Date</span>
+            <span class="text-gray-600">Due Date</span>
             <span class="font-medium text-gray-700"><%= new Date(invoice.due_date).toLocaleDateString('en-US', {month:'long', day:'numeric', year:'numeric'}) %></span>
           </div>
           <% } %>
@@ -401,18 +403,18 @@
     <table class="w-full text-sm mb-6">
       <thead>
         <tr class="border-b-2 border-gray-200">
-          <th class="text-left py-2 text-gray-500 font-semibold">Description</th>
-          <th class="text-center py-2 text-gray-500 font-semibold w-20">Qty</th>
-          <th class="text-right py-2 text-gray-500 font-semibold w-28">Unit Price</th>
-          <th class="text-right py-2 text-gray-500 font-semibold w-28">Amount</th>
+          <th class="text-left py-2 text-gray-600 font-semibold">Description</th>
+          <th class="text-center py-2 text-gray-600 font-semibold w-20">Qty</th>
+          <th class="text-right py-2 text-gray-600 font-semibold w-28">Unit Price</th>
+          <th class="text-right py-2 text-gray-600 font-semibold w-28">Amount</th>
         </tr>
       </thead>
       <tbody>
         <% (invoice.items || []).forEach(item => { %>
           <tr class="border-b border-gray-100">
             <td class="py-3 text-gray-700"><%= item.description %></td>
-            <td class="py-3 text-center text-gray-500"><%= item.quantity %></td>
-            <td class="py-3 text-right text-gray-500"><%= money(item.unit_price) %></td>
+            <td class="py-3 text-center text-gray-600"><%= item.quantity %></td>
+            <td class="py-3 text-right text-gray-600"><%= money(item.unit_price) %></td>
             <td class="py-3 text-right font-medium text-gray-800"><%= money(item.quantity * item.unit_price) %></td>
           </tr>
         <% }) %>
@@ -422,12 +424,12 @@
     <div class="flex justify-end mb-8">
       <div class="w-64 space-y-2 text-sm">
         <div class="flex justify-between">
-          <span class="text-gray-500">Subtotal</span>
+          <span class="text-gray-600">Subtotal</span>
           <span class="font-medium"><%= money(invoice.subtotal) %></span>
         </div>
         <% if (parseFloat(invoice.tax_rate) > 0) { %>
           <div class="flex justify-between">
-            <span class="text-gray-500">Tax (<%= invoice.tax_rate %>%)</span>
+            <span class="text-gray-600">Tax (<%= invoice.tax_rate %>%)</span>
             <span class="font-medium"><%= money(invoice.tax_amount) %></span>
           </div>
         <% } %>
@@ -435,13 +437,20 @@
           <span class="font-bold text-gray-800">Total</span>
           <span class="font-bold text-xl text-gray-900" data-testid="public-invoice-total"><%= money(invoice.total) %></span>
         </div>
+        <% if (paidSoFar) { %>
+          <div class="flex justify-between text-gray-700"><span>Paid</span><span>&minus;<%= money(paidSoFar) %></span></div>
+          <div class="flex justify-between border-t border-gray-200 pt-2">
+            <span class="font-bold text-gray-800">Balance due</span>
+            <span class="text-xl font-bold text-gray-900" data-testid="public-invoice-balance"><%= money(amountDue) %></span>
+          </div>
+        <% } %>
       </div>
     </div>
 
     <% if (invoice.notes) { %>
       <div class="border-t border-gray-100 pt-6">
         <p class="text-sm font-semibold text-gray-900 mb-2">Notes</p>
-        <p class="text-gray-500 text-sm whitespace-pre-line"><%= invoice.notes %></p>
+        <p class="text-gray-600 text-sm whitespace-pre-line"><%= invoice.notes %></p>
       </div>
     <% } %>
   </div>
@@ -449,7 +458,7 @@
   <!-- Powered-by attribution footer (#48 hook). Surfaces DecentInvoice to
        every client who receives a Pro user's share link — a passive
        acquisition channel that compounds with every invoice sent. -->
-  <p class="text-center text-xs text-gray-400 mt-8 print:hidden" data-testid="public-attribution">
+  <p class="text-center text-xs text-gray-600 mt-8 print:hidden" data-testid="public-attribution">
     Sent via <a href="/" class="font-semibold text-brand-700 hover:underline">DecentInvoice</a> —
     <a href="/auth/register" class="hover:underline">send your own invoice in 60 seconds</a>.
   </p>

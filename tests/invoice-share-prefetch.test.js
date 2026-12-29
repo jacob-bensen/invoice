@@ -208,8 +208,6 @@ async function testRoutePrefetchesShareSurfaceOnView() {
     'prefetched URL appears in the data-prefetch-url attribute');
   assert.ok(/data-prefetch-intents="\{[^"]*whatsapp[^"]*\}"/.test(r.body),
     'prefetched share intents JSON appears in data-prefetch-intents (HTML-escaped)');
-  assert.ok(/data-prefetch-followup="\{[^"]*whatsapp[^"]*\}"/.test(r.body),
-    'prefetched follow-up intents JSON appears in data-prefetch-followup');
   delete process.env.APP_URL;
 }
 
@@ -355,8 +353,6 @@ async function testViewRendersPrefetchAttrsWhenSupplied() {
   // browser HTML-decodes the dataset attribute value.
   assert.ok(html.includes('data-prefetch-intents="') && /data-prefetch-intents="[^"]*whatsapp[^"]*"/.test(html),
     'data-prefetch-intents carries an HTML-escaped JSON blob with the share-intent keys');
-  assert.ok(/data-prefetch-followup="[^"]*whatsapp[^"]*"/.test(html),
-    'data-prefetch-followup carries the follow-up intents JSON');
 }
 
 async function testViewEmptyPrefetchAttrsWhenAbsent() {
@@ -365,8 +361,6 @@ async function testViewEmptyPrefetchAttrsWhenAbsent() {
     'data-prefetch-url is an empty string when prefetchedShare is absent (no URL leak)');
   assert.ok(html.includes('data-prefetch-intents=""'),
     'data-prefetch-intents is empty so x-init falls through to defaults');
-  assert.ok(html.includes('data-prefetch-followup=""'),
-    'data-prefetch-followup is empty so x-init falls through to defaults');
 }
 
 async function testViewXInitHydratesFromDataset() {
@@ -381,8 +375,6 @@ async function testViewXInitHydratesFromDataset() {
     'x-init reads $el.dataset.prefetchUrl into the Alpine `url` reactive');
   assert.ok(/x-init="[^"]*JSON\.parse\(\$el\.dataset\.prefetchIntents\)[^"]*"/.test(html),
     'x-init JSON.parses dataset.prefetchIntents into the Alpine `intents` reactive');
-  assert.ok(/x-init="[^"]*JSON\.parse\(\$el\.dataset\.prefetchFollowup\)[^"]*"/.test(html),
-    'x-init JSON.parses dataset.prefetchFollowup into the Alpine `followUpIntents` reactive');
   // try/catch around the parse so a malformed payload never crashes the
   // scope (defence in depth — the server-generated JSON is trusted but
   // the wrapping survives the worst case).
@@ -415,8 +407,8 @@ async function testViewPreservesLegacyXDataInitialState() {
     shareIntents: { whatsapp: 'wa', sms: 'sms', mailto: 'm' },
     followUpIntents: { whatsapp: 'wa2', sms: 'sms2', mailto: 'm2', overdue: false }
   });
-  assert.ok(/x-data="\{[\s\S]*?\burl:\s*''[\s\S]*?\bintents:\s*null[\s\S]*?\bfollowUpIntents:\s*null/.test(html),
-    'x-data literal still declares url:\'\', intents:null, followUpIntents:null — hydration happens in x-init');
+  assert.ok(/x-data="\{[\s\S]*?\burl:\s*''[\s\S]*?\bintents:\s*null/.test(html),
+    'x-data literal still declares url:\'\', intents:null — hydration happens in x-init');
 }
 
 async function testViewDataPrefetchEscapesJsonForHtmlAttribute() {
@@ -459,7 +451,7 @@ async function testViewDataPrefetchEscapesJsonForHtmlAttribute() {
     ['route: GET /invoices/:id survives a partial db stub without getOrCreatePublicToken', testRouteSurvivesPartialDbStubWithoutMintMethod],
     ['view: data-prefetch-* attrs carry the surface when supplied', testViewRendersPrefetchAttrsWhenSupplied],
     ['view: data-prefetch-* attrs empty when no prefetchedShare', testViewEmptyPrefetchAttrsWhenAbsent],
-    ['view: x-init hydrates url + JSON.parses intents + followUp', testViewXInitHydratesFromDataset],
+    ['view: x-init hydrates url + JSON.parses intents', testViewXInitHydratesFromDataset],
     ['view: Generate-link button remains as fallback (x-show !url)', testViewKeepsGenerateButtonAsFallback],
     ['view: legacy x-data initial state literal preserved', testViewPreservesLegacyXDataInitialState],
     ['view: hostile JSON cannot break out of data-prefetch-intents attribute', testViewDataPrefetchEscapesJsonForHtmlAttribute]

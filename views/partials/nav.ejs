@@ -6,6 +6,7 @@
   const __onNew = __path === '/invoices/new' || __path.startsWith('/invoices/quick');
   const __onInvoices = __path.startsWith('/invoices') && !__onNew;
   const __onClients = __path.startsWith('/clients');
+  const __onRecurring = __path.startsWith('/recurring');
   const __onSettings = __path.startsWith('/billing/settings');
 %>
 <a href="#main" class="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 focus:rounded-lg focus:bg-surface focus:px-4 focus:py-2 focus:shadow-pop">Skip to content</a>
@@ -27,6 +28,7 @@
   </a>
   <nav class="flex flex-col gap-1" aria-label="Main">
     <a href="/invoices" class="side-link" <%- __current(__onInvoices) %>><%- include('icon', { name: 'invoice' }) %> Invoices</a>
+    <a href="/recurring" class="side-link" <%- __current(__onRecurring) %>><%- include('icon', { name: 'repeat' }) %> Recurring</a>
     <a href="/clients" class="side-link" <%- __current(__onClients) %>><%- include('icon', { name: 'users' }) %> Clients</a>
     <a href="/billing/settings" class="side-link" <%- __current(__onSettings) %>><%- include('icon', { name: 'settings' }) %> Settings</a>
   </nav>
@@ -76,6 +78,7 @@
 <nav class="fixed inset-x-0 bottom-0 z-40 flex border-t border-gray-200 bg-surface pb-[env(safe-area-inset-bottom)] lg:hidden print:hidden" aria-label="Main">
   <a href="/invoices" class="tab-link" <%- __current(__onInvoices) %>><%- include('icon', { name: 'invoice' }) %> Invoices</a>
   <a href="/invoices/new" class="tab-link" <%- __current(__onNew) %>><%- include('icon', { name: 'plus' }) %> New</a>
+  <a href="/recurring" class="tab-link" <%- __current(__onRecurring) %>><%- include('icon', { name: 'repeat' }) %> Recurring</a>
   <a href="/clients" class="tab-link" <%- __current(__onClients) %>><%- include('icon', { name: 'users' }) %> Clients</a>
   <a href="/billing/settings" class="tab-link" <%- __current(__onSettings) %>><%- include('icon', { name: 'settings' }) %> Settings</a>
 </nav>

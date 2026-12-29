@@ -296,7 +296,7 @@ async function testInvoiceFormAlpineXTextUsesCurrencySymbol() {
   // The factory must accept a 6th constructor arg AND that arg must be
   // threaded from the EJS x-data binding. EJS `<%= JSON.stringify(...) %>`
   // emits `&#34;€&#34;` (HTML-escaped quotes) inside the x-data attribute.
-  assert.ok(/function invoiceEditor\([^)]*initialCurrencySymbol\)/.test(html),
+  assert.ok(/function invoiceEditor\([^)]*initialCurrencySymbol[,)]/.test(html),
     'invoiceEditor factory must accept the new initialCurrencySymbol arg');
   assert.ok(html.includes('&#34;€&#34;'),
     'EJS must thread the symbol into the x-data binding (HTML-escaped JSON string)');

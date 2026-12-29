@@ -1,0 +1,65 @@
+<%- include('partials/head') %>
+<%- include('partials/nav') %>
+<%
+  const day = (d) => (d ? new Date(d).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : '');
+%>
+<main class="mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:px-8 lg:py-10">
+  <header class="mb-6 flex flex-wrap items-center justify-between gap-4">
+    <div class="flex min-w-0 items-center gap-3">
+      <a href="/clients" class="text-sm text-gray-600 hover:text-gray-900">Clients</a>
+      <span class="text-gray-300" aria-hidden="true">/</span>
+      <h1 class="truncate text-xl font-semibold tracking-tight text-gray-900"><%= client.name %></h1>
+    </div>
+    <a href="/invoices/new?client_id=<%= client.id %>" class="btn btn-primary"><%- include('partials/icon', { name: 'plus' }) %> New invoice</a>
+  </header>
+
+  <% if (locals.flash) { %>
+    <div role="status" class="mb-6 rounded-lg border px-4 py-3 text-sm font-medium <%= flash.type === 'error' ? 'border-red-200 bg-red-50 text-red-800' : 'border-green-200 bg-green-50 text-green-800' %>"><%= flash.message %></div>
+  <% } %>
+
+  <dl class="card mb-6 grid divide-y divide-gray-200 sm:grid-cols-3 sm:divide-x sm:divide-y-0" data-testid="client-totals">
+    <div class="stat"><dt>Owes you</dt><dd class="num"><%= formatMoney(summary.outstanding, currency) %></dd><% if (summary.overdue) { %><dd class="stat-note font-medium text-red-700">Has an overdue invoice</dd><% } %></div>
+    <div class="stat"><dt>Paid</dt><dd class="num"><%= formatMoney(summary.invoiced - summary.outstanding, currency) %></dd></div>
+    <div class="stat"><dt>Total invoiced</dt><dd class="num"><%= formatMoney(summary.invoiced, currency) %></dd></div>
+  </dl>
+
+  <div class="grid grid-cols-1 items-start gap-6 xl:grid-cols-[minmax(0,1fr)_21rem]">
+    <section class="card" aria-labelledby="client-invoices">
+      <h2 id="client-invoices" class="border-b border-gray-200 px-5 py-3.5 text-sm font-semibold text-gray-900">Invoices</h2>
+      <ul class="divide-y divide-gray-200 text-sm">
+        <% invoices.forEach((i) => { %>
+          <li>
+            <a href="/invoices/<%= i.id %>" class="flex items-center gap-4 px-5 py-3.5 transition-colors hover:bg-gray-50" data-testid="client-invoice">
+              <span class="min-w-0 flex-1">
+                <span class="num block font-medium text-gray-900"><%= i.invoice_number %></span>
+                <span class="block text-[13px] text-gray-600"><%= day(i.issued_date) %><% if (i.due_date && i.shown !== 'paid') { %>, due <%= day(i.due_date) %><% } %></span>
+              </span>
+              <span class="status status-<%= i.shown %>"><%= i.shown.charAt(0).toUpperCase() + i.shown.slice(1) %></span>
+              <span class="num w-28 text-right font-medium text-gray-900"><%= formatMoney(i.total, i.currency || currency) %>
+                <% if (i.partPaid) { %><span class="block text-[13px] font-normal text-gray-600"><%= formatMoney(i.balance, i.currency || currency) %> left</span><% } %>
+              </span>
+            </a>
+          </li>
+        <% }) %>
+        <% if (!invoices.length) { %><li class="px-5 py-8 text-center text-gray-600">No invoices for this client.</li><% } %>
+      </ul>
+    </section>
+
+    <form action="/clients/<%= client.id %>" method="POST" class="card space-y-4 p-5" data-testid="client-form">
+      <input type="hidden" name="_csrf" value="<%= locals.csrfToken || '' %>">
+      <h2 class="text-sm font-semibold text-gray-900">Details</h2>
+      <label class="field">Name <input type="text" name="name" required maxlength="255" value="<%= form.name || '' %>"></label>
+      <label class="field">Email <input type="email" name="email" maxlength="255" value="<%= form.email || '' %>"></label>
+      <label class="field">Phone <input type="tel" name="phone" maxlength="40" placeholder="+1 555 123 4567" value="<%= form.phone || '' %>"></label>
+      <label class="field">Address <textarea name="address" rows="3" maxlength="1000"><%= form.address || '' %></textarea></label>
+      <label class="field"><span>Notes <span class="font-normal text-gray-600">(only you see these)</span></span>
+        <textarea name="notes" rows="3" maxlength="5000" placeholder="Rate, contact hours, who approves invoices"><%= form.notes || '' %></textarea></label>
+      <button class="btn btn-primary w-full">Save</button>
+      <p class="text-[13px] text-gray-600">Unpaid invoices are updated too. Paid ones stay as they were sent.</p>
+    </form>
+  </div>
+</main>
+
+<%- include('partials/footer') %>
+</body>
+</html>

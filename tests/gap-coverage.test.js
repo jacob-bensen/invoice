@@ -115,7 +115,8 @@ const dbStub = {
       return inv;
     },
     async markInvoicePaidByPaymentLinkId(linkId) {
-      return markPaidResult ? markPaidResult(linkId) : null;
+      const row = markPaidResult && await markPaidResult(linkId);
+      return row ? { ...row, status: 'paid' } : null;
     },
     async deleteInvoice(id, userId) {
       const inv = invoices.get(parseInt(id, 10));

@@ -22,6 +22,7 @@
  *     Resend.
  */
 
+const { describeDue } = require('../lib/balance');
 const { db: realDb } = require('../db');
 const { sendEmail: realSendEmail } = require('../lib/email');
 const { escapeHtml, formatMoney } = require('../lib/html');
@@ -90,7 +91,7 @@ function dueClauseText(row, now) {
 
 function buildDueSoonHtml(row, now = new Date()) {
   const sender = ownerSenderName(row);
-  const total = formatMoney(row.total, row.currency);
+  const total = describeDue(row);
   const dueClause = dueClauseText(row, now);
   const payButton = row.payment_link_url
     ? `<p style="margin:24px 0;"><a href="${escapeHtml(row.payment_link_url)}" style="background:#4f46e5;color:#fff;text-decoration:none;font-weight:600;padding:12px 20px;border-radius:8px;display:inline-block;">Pay invoice ${escapeHtml(row.invoice_number || '')}</a></p>`
@@ -114,7 +115,7 @@ function buildDueSoonHtml(row, now = new Date()) {
 
 function buildDueSoonText(row, now = new Date()) {
   const sender = ownerSenderName(row);
-  const total = formatMoney(row.total, row.currency);
+  const total = describeDue(row);
   const dueClause = dueClauseText(row, now);
   const lines = [
     `Hi ${row.client_name || 'there'},`,

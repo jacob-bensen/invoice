@@ -413,9 +413,9 @@ test('view: viewed card renders emerald block with view count + last-view relati
   assert.match(block[0], /3 hours ago/);
   assert.match(block[0], /circling/i, 'multi-view copy variant surfaces the "circling" nudge');
   // Nudge cluster
-  assert.match(block[0], /WhatsApp nudge/);
-  assert.match(block[0], /SMS nudge/);
-  assert.match(block[0], /Email nudge/);
+  assert.match(block[0], /<span>WhatsApp<\/span>/);
+  assert.match(block[0], /<span>SMS<\/span>/);
+  assert.match(block[0], /<span>Email<\/span>/);
 });
 
 test('view: viewed card single-view suppresses the "N times" count', () => {

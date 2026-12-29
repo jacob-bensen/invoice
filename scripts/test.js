@@ -22,6 +22,12 @@ if (!files.length) {
   process.exit(1);
 }
 
+// Settings from the developer's shell must not change what is tested.
+const env = { ...process.env, NODE_ENV: 'test' };
+for (const name of Object.keys(env)) {
+  if (/^(APP_URL$|OPERATOR_EMAIL$|EMAIL_FROM$|RESEND_|STRIPE_)/.test(name)) delete env[name];
+}
+
 const started = Date.now();
 const failed = [];
 let next = 0;
@@ -31,7 +37,7 @@ function run(file) {
     let output = '';
     const child = spawn(process.execPath, [path.join('tests', file)], {
       cwd: root,
-      env: { ...process.env, NODE_ENV: 'test' }
+      env
     });
     child.stdout.on('data', (d) => { output += d; });
     child.stderr.on('data', (d) => { output += d; });

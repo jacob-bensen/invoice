@@ -588,6 +588,7 @@ function buildInvoicesApp({ triggerCalls, dbOverrides }) {
     loaded: true, exports: dbStub
   };
   // Stub the paid-receipt module so we can observe the call.
+  clearReq('../lib/invoice-paid');
   require.cache[require.resolve('../lib/paid-receipt')] = {
     id: require.resolve('../lib/paid-receipt'),
     filename: require.resolve('../lib/paid-receipt'),
@@ -707,7 +708,10 @@ function buildBillingApp({ triggerCalls, markPaidImpl, getUserByIdImpl, eventBui
     },
     db: {
       async getUserById(id) { return userById ? userById(id) : { id, plan: 'pro', email: 'owner@x.com' }; },
-      async markInvoicePaidByPaymentLinkId(linkId) { return markedPaid ? markedPaid(linkId) : null; },
+      async markInvoicePaidByPaymentLinkId(linkId) {
+        const row = markedPaid && await markedPaid(linkId);
+        return row ? { ...row, status: 'paid' } : null;
+      },
       async updateUser() { return null; },
       async creditReferrerForSubscription() { return null; }
     }
@@ -729,6 +733,7 @@ function buildBillingApp({ triggerCalls, markPaidImpl, getUserByIdImpl, eventBui
     })
   };
   // Stub the paid-receipt module so we can observe (and optionally throw) the call.
+  clearReq('../lib/invoice-paid');
   require.cache[require.resolve('../lib/paid-receipt')] = {
     id: require.resolve('../lib/paid-receipt'),
     filename: require.resolve('../lib/paid-receipt'),

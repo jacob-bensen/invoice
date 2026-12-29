@@ -1,0 +1,56 @@
+<%
+  const schedule = locals.recurring;
+  const longDay = (iso) => new Date(`${iso}T00:00:00Z`).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
+  const csrf = locals.csrfToken || '';
+-%>
+<section class="border-t border-gray-200 py-5" data-testid="repeat-card">
+  <h2 class="text-sm font-semibold text-gray-900">Repeat</h2>
+  <% if (!canRepeat) { %>
+    <p class="mt-1 text-sm text-gray-600">Bill the same client every week, month or year without lifting a finger. <a href="/billing/upgrade" class="font-medium text-brand-700 hover:underline">Included in Pro</a></p>
+  <% } else { %>
+    <% if (schedule) { %>
+      <p class="mt-1 text-sm text-gray-700" data-testid="repeat-summary">
+        <%= frequencies[schedule.frequency].label %><% if (schedule.active) { %>, next on <span class="font-medium text-gray-900"><%= longDay(schedule.next_run) %></span><% } %>.
+        <% if (!schedule.active) { %><span class="font-medium text-amber-800">Not running.</span>
+        <% } else { %><%= schedule.auto_send ? 'Emailed to your client automatically.' : 'Saved as a draft for you to send.' %><% } %>
+        <% if (schedule.end_date) { %>Until <%= longDay(schedule.end_date) %>.<% } %>
+      </p>
+      <div class="mt-2 -ml-2 flex flex-wrap items-center">
+        <% [schedule.active ? ['pause', 'Pause'] : ['resume', 'Resume'], ['stop', 'Stop repeating']].forEach(([action, label]) => { %>
+          <form action="/recurring/<%= schedule.id %>/<%= action %>" method="POST">
+            <input type="hidden" name="_csrf" value="<%= csrf %>">
+            <input type="hidden" name="return_to" value="/invoices/<%= invoice.id %>">
+            <button class="row-action"><%= label %></button>
+          </form>
+        <% }) %>
+      </div>
+    <% } else { %>
+      <p class="mt-1 text-sm text-gray-600">Send a fresh copy of this invoice on a schedule.</p>
+    <% } %>
+    <details class="mt-3" data-testid="repeat-form">
+      <summary class="btn btn-secondary w-full list-none [&::-webkit-details-marker]:hidden"><%- include('../icon', { name: 'repeat' }) %> <%= schedule ? 'Change schedule' : 'Set up a schedule' %></summary>
+      <form action="/recurring" method="POST" class="mt-4 space-y-3">
+        <input type="hidden" name="_csrf" value="<%= csrf %>">
+        <input type="hidden" name="invoice_id" value="<%= invoice.id %>">
+        <label class="field">How often
+          <select name="frequency">
+            <% Object.entries(frequencies).forEach(([value, f]) => { %><option value="<%= value %>" <%= value === (schedule ? schedule.frequency : 'monthly') ? 'selected' : '' %>><%= f.label %></option><% }) %>
+          </select>
+        </label>
+        <label class="field">Next invoice on
+          <input type="date" name="first_run" required min="<%= todayIso %>" value="<%= schedule && schedule.next_run >= todayIso ? schedule.next_run : suggestedRun %>">
+        </label>
+        <label class="field"><span>Stop after <span class="font-normal text-gray-600">(optional)</span></span>
+          <input type="date" name="end_date" min="<%= todayIso %>" value="<%= schedule && schedule.end_date || '' %>">
+        </label>
+        <label class="flex items-start gap-2.5 text-sm text-gray-700">
+          <input type="checkbox" name="auto_send" value="1" class="mt-0.5 rounded" <%= !invoice.client_email ? 'disabled' : (schedule ? schedule.auto_send : false) ? 'checked' : '' %>>
+          <span>Email it to my client automatically
+            <span class="block text-[13px] text-gray-600"><%= invoice.client_email ? 'Otherwise it waits as a draft and we email you.' : 'Add a client email to this invoice first.' %></span>
+          </span>
+        </label>
+        <button class="btn btn-primary w-full"><%= schedule ? 'Save schedule' : 'Start repeating' %></button>
+      </form>
+    </details>
+  <% } %>
+</section>

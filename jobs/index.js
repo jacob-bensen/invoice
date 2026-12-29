@@ -3,6 +3,7 @@
 // Every scheduled job. Each start function returns { ok, schedule } or
 // { ok: false, reason } and handles its own per-tick errors.
 const JOBS = [
+  ['recurring-invoices', () => require('./recurring-invoices').startRecurringInvoiceJob],
   ['reminders', () => require('./reminders').startReminderJob],
   ['due-soon-reminder', () => require('./due-soon-reminder').startDueSoonReminderJob],
   ['trial-nudge', () => require('./trial-nudge').startTrialNudgeJob],

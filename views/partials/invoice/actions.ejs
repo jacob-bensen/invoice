@@ -1,0 +1,75 @@
+<%#
+  One main action for where the invoice is in its life, the two things people
+  reach for constantly, and everything else in a menu.
+-%>
+<%
+  const csrf = locals.csrfToken || '';
+  const isDraft = invoice.status === 'draft';
+  const isOpen = invoice.status === 'sent' || invoice.status === 'overdue';
+  const emailsClient = isDraft && invoice.client_email && ['pro', 'business', 'agency'].includes(user.plan);
+-%>
+<div class="flex flex-wrap items-center gap-2 print:hidden" data-testid="invoice-actions">
+  <% if (isDraft && !invoice.is_seed) { %>
+    <form action="/invoices/<%= invoice.id %>/status" method="POST">
+      <input type="hidden" name="_csrf" value="<%= csrf %>">
+      <input type="hidden" name="status" value="sent">
+      <button class="btn btn-primary" <% if (emailsClient) { %>title="Emails the invoice to <%= invoice.client_email %>"<% } %>>
+        <%- include('../icon', { name: 'send' }) %> <%= emailsClient ? 'Send to client' : 'Mark as Sent' %>
+      </button>
+    </form>
+  <% } else if (isOpen) { %>
+    <form action="/invoices/<%= invoice.id %>/status" method="POST" data-testid="invoice-mark-paid-form">
+      <input type="hidden" name="_csrf" value="<%= csrf %>">
+      <input type="hidden" name="status" value="paid">
+      <button class="btn btn-primary"><%- include('../icon', { name: 'check' }) %> Mark as Paid</button>
+    </form>
+  <% } %>
+  <a href="/invoices/<%= invoice.id %>/print" target="_blank" class="btn btn-secondary"><%- include('../icon', { name: 'download' }) %> PDF</a>
+  <a href="/invoices/<%= invoice.id %>/edit" class="btn btn-secondary"><%- include('../icon', { name: 'pencil' }) %> Edit</a>
+
+  <details class="relative" data-menu>
+    <summary class="btn btn-secondary list-none [&::-webkit-details-marker]:hidden">More <%- include('../icon', { name: 'chevron', cls: 'size-4' }) %></summary>
+    <div class="popover w-60">
+      <form action="/invoices/<%= invoice.id %>/duplicate" method="POST" data-testid="invoice-duplicate-form">
+        <input type="hidden" name="_csrf" value="<%= csrf %>">
+        <button type="submit" data-testid="invoice-duplicate-button" class="channel"
+          title="Starts a new draft with the same client and items"><%- include('../icon', { name: 'copy' }) %> Duplicate<% if (invoice.is_seed) { %> as draft<% } %></button>
+      </form>
+      <form action="/invoices/<%= invoice.id %>/duplicate" method="POST" data-testid="invoice-duplicate-new-client-form">
+        <input type="hidden" name="_csrf" value="<%= csrf %>">
+        <input type="hidden" name="client_scope" value="new_client">
+        <button type="submit" data-testid="invoice-duplicate-new-client-button" class="channel"
+          title="Starts a new draft with the same items and no client"><%- include('../icon', { name: 'users' }) %> Duplicate for a new client</button>
+      </form>
+      <% if (emailsClient) { %>
+        <form action="/invoices/<%= invoice.id %>/status" method="POST">
+          <input type="hidden" name="_csrf" value="<%= csrf %>">
+          <input type="hidden" name="status" value="sent">
+          <input type="hidden" name="skip_email" value="1">
+          <button class="channel"><%- include('../icon', { name: 'check' }) %> Mark as sent, without emailing</button>
+        </form>
+      <% } %>
+      <% if (isDraft && !invoice.is_seed) { %>
+        <form action="/invoices/<%= invoice.id %>/status" method="POST">
+          <input type="hidden" name="_csrf" value="<%= csrf %>">
+          <input type="hidden" name="status" value="paid">
+          <button class="channel"><%- include('../icon', { name: 'check' }) %> Mark as Paid</button>
+        </form>
+      <% } else if (invoice.status === 'paid' && !invoice.is_seed) { %>
+        <form action="/invoices/<%= invoice.id %>/status" method="POST" data-testid="invoice-reopen-form">
+          <input type="hidden" name="_csrf" value="<%= csrf %>">
+          <input type="hidden" name="status" value="sent">
+          <input type="hidden" name="skip_email" value="1">
+          <button class="channel"><%- include('../icon', { name: 'clock' }) %> Mark as unpaid</button>
+        </form>
+      <% } %>
+      <form action="/invoices/<%= invoice.id %>/delete" method="POST"
+        onsubmit="return confirm(<%= JSON.stringify(locals.recurring
+          ? 'Delete this invoice? It is the one your repeating schedule copies, so the schedule stops too. This cannot be undone.'
+          : 'Delete this invoice? This cannot be undone.') %>)">
+        <input type="hidden" name="_csrf" value="<%= csrf %>">
+        <button class="channel text-red-700"><%- include('../icon', { name: 'trash' }) %> Delete</button>
+      </form>
+    </div>
+  </details>
+</div>

@@ -1,0 +1,61 @@
+<%- include('partials/head') %>
+<%- include('partials/nav') %>
+<%
+  const day = (iso) => new Date(`${iso}T00:00:00Z`).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
+%>
+<main class="mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:px-8 lg:py-10">
+  <header class="mb-6">
+    <h1 class="text-2xl font-semibold tracking-tight text-gray-900">Recurring</h1>
+    <p class="mt-1 text-sm text-gray-600">Invoices that go out again on a schedule.</p>
+  </header>
+
+  <% if (locals.flash) { %>
+    <div role="status" class="mb-6 rounded-lg border px-4 py-3 text-sm font-medium <%= flash.type === 'error' ? 'border-red-200 bg-red-50 text-red-800' : 'border-green-200 bg-green-50 text-green-800' %>"><%= flash.message %></div>
+  <% } %>
+
+  <% if (schedules.length && !canRepeat) { %>
+    <div class="notice"><p>Your schedules are on hold because they are part of Pro. <a href="/billing/upgrade" class="font-semibold underline underline-offset-4">Upgrade</a> and they carry on from the next date.</p></div>
+  <% } %>
+
+  <% if (!schedules.length) { %>
+    <div class="card px-6 py-14 text-center" data-testid="recurring-empty">
+      <span class="mx-auto mb-4 grid size-12 place-items-center rounded-xl bg-brand-50 text-brand-700"><%- include('partials/icon', { name: 'repeat', cls: 'size-6' }) %></span>
+      <h2 class="text-lg font-semibold text-gray-900">Nothing repeats yet</h2>
+      <% if (canRepeat) { %>
+        <p class="mx-auto mt-1 mb-6 max-w-sm text-sm text-gray-600">For retainers and monthly work: open an invoice you have already made and choose <strong class="font-semibold text-gray-800">Set up a schedule</strong>.</p>
+        <a href="/invoices" class="btn btn-primary">Choose an invoice</a>
+      <% } else { %>
+        <p class="mx-auto mt-1 mb-6 max-w-sm text-sm text-gray-600">For retainers and monthly work: Pro creates the next invoice for you and can email it to your client.</p>
+        <a href="/billing/upgrade" class="btn btn-primary">See Pro</a>
+      <% } %>
+    </div>
+  <% } else { %>
+    <div class="card divide-y divide-gray-200" data-testid="recurring-list">
+      <% schedules.forEach((s) => { %>
+        <div class="flex flex-wrap items-center gap-x-6 gap-y-2 px-5 py-4" data-testid="recurring-row">
+          <div class="min-w-0 flex-1 basis-56">
+            <p class="truncate font-medium text-gray-900"><a href="/invoices/<%= s.source_invoice_id %>" class="hover:underline"><%= s.client_name %></a></p>
+            <p class="num text-[13px] text-gray-600">Copies <%= s.invoice_number %><% if (s.last_invoice_id) { %>, last made <a class="underline underline-offset-2" href="/invoices/<%= s.last_invoice_id %>"><%= s.last_invoice_number %></a><% } %></p>
+          </div>
+          <div class="basis-52 text-sm">
+            <p class="text-gray-900"><%= frequencies[s.frequency].label %><% if (s.active) { %>, next <%= day(s.next_run) %><% } %></p>
+            <p class="text-[13px] text-gray-600"><%= !s.active ? 'Not running' : s.auto_send ? 'Emailed automatically' : 'Saved as a draft' %><% if (s.end_date) { %>, until <%= day(s.end_date) %><% } %></p>
+          </div>
+          <p class="num font-medium text-gray-900 sm:w-28 sm:text-right"><%= money(s) %></p>
+          <div class="-ml-2 flex basis-full items-center sm:ml-0 sm:basis-auto">
+            <% [s.active ? ['pause', 'Pause'] : ['resume', 'Resume'], ['stop', 'Stop']].forEach(([action, label]) => { %>
+              <form action="/recurring/<%= s.id %>/<%= action %>" method="POST" <% if (action === 'stop') { %>onsubmit="return confirm('Stop this schedule? Invoices already created are kept.')"<% } %>>
+                <input type="hidden" name="_csrf" value="<%= locals.csrfToken || '' %>">
+                <button class="row-action" aria-label="<%= label %> the schedule for <%= s.client_name %>"><%= label %></button>
+              </form>
+            <% }) %>
+          </div>
+        </div>
+      <% }) %>
+    </div>
+  <% } %>
+</main>
+
+<%- include('partials/footer') %>
+</body>
+</html>

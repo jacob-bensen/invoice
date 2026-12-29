@@ -558,7 +558,7 @@ test('SQL: query gates on status=sent, due_date<CURRENT_DATE, welcome_email_sent
       'cooldown enforced via parameter');
     assert.match(captured.sql, /COUNT\(i\.id\)::int\s+AS\s+overdue_count/i,
       'aggregate count for the digest copy');
-    assert.match(captured.sql, /SUM\(i\.total\)/i,
+    assert.match(captured.sql, /SUM\(i\.total - i\.amount_paid\)/i,
       'aggregate total for the digest copy');
     assert.match(captured.sql, /MIN\(i\.due_date\)\s+AS\s+oldest_due_date/i,
       'oldest due date powers the "X days past due" urgency line');

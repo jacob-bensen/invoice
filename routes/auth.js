@@ -309,7 +309,8 @@ router.post('/forgot', redirectIfAuth, authLimiter, [
   });
 });
 
-router.get('/reset/:token', redirectIfAuth, async (req, res) => {
+// Works signed in too: the emailed token is what proves who is asking.
+router.get('/reset/:token', async (req, res) => {
   const raw = req.params.token || '';
   let hash = null;
   if (/^[a-f0-9]{64}$/i.test(raw)) {
@@ -340,7 +341,7 @@ router.get('/reset/:token', redirectIfAuth, async (req, res) => {
   });
 });
 
-router.post('/reset/:token', redirectIfAuth, authLimiter, [
+router.post('/reset/:token', authLimiter, [
   body('password').isLength({ min: 8 }).withMessage('Password must be at least 8 characters')
 ], async (req, res) => {
   const raw = req.params.token || '';
@@ -374,6 +375,7 @@ router.post('/reset/:token', redirectIfAuth, authLimiter, [
         noindex: true
       });
     }
+    if (db.endSessions) await db.endSessions(user.id);
     // Auto-login on the same hop so the user lands directly in their
     // seeded dashboard — the activation funnel's whole point is to get
     // them back in front of the app without a re-login speed bump.

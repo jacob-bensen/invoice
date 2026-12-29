@@ -57,12 +57,19 @@
           };
         })
     : [];
+  // What the form opens with: the invoice being edited, what was typed before
+  // an error, or the client it was opened for.
+  const typed = (locals.submitted && Array.isArray(submitted.items)) ? submitted : null;
+  const prefill = locals.prefillClient || null;
   const initialClient = {
-    name: invoice ? (invoice.client_name || '') : '',
-    email: invoice && invoice.client_email ? invoice.client_email : '',
-    address: invoice && invoice.client_address ? invoice.client_address : '',
-    phone: invoice && invoice.client_phone ? invoice.client_phone : ''
+    name: (invoice && invoice.client_name) || (typed && typed.client_name) || (prefill && prefill.name) || '',
+    email: (invoice && invoice.client_email) || (typed && typed.client_email) || (prefill && prefill.email) || '',
+    address: (invoice && invoice.client_address) || (typed && typed.client_address) || (prefill && prefill.address) || '',
+    phone: (invoice && invoice.client_phone) || (typed && typed.client_phone) || (prefill && prefill.phone) || ''
   };
+  const _iso = (d) => { const v = new Date(d); return [v.getFullYear(), v.getMonth() + 1, v.getDate()].map((n) => String(n).padStart(2, '0')).join('-'); };
+  const _currencies = Array.isArray(locals.supportedCurrencies) ? supportedCurrencies : [];
+  const _currency = locals.currency || 'USD';
   // Inline business_name + payment_instructions capture, mirroring
   // /invoices/quick. A user who lands on the advanced form because they need
   // line items / tax / custom dates still ships their first invoice — and
@@ -125,9 +132,9 @@
   const currencySymbolForm = (typeof locals.currencySymbol === 'string' && locals.currencySymbol)
     ? locals.currencySymbol : '$';
 %>
-<div class="max-w-4xl mx-auto px-4 py-10" x-data="invoiceEditor(<%= JSON.stringify(invoice ? invoice.items : []) %>, <%= JSON.stringify(recentClientsList) %>, <%= JSON.stringify(initialClient) %>, <%= JSON.stringify(invoice ? [] : recentItemsListNew) %>, <%= JSON.stringify(servicePresetsList) %>, <%= JSON.stringify(currencySymbolForm) %>)">
+<div class="max-w-4xl mx-auto px-4 py-10" x-data="invoiceEditor(<%= JSON.stringify(invoice ? invoice.items : typed ? typed.items : []) %>, <%= JSON.stringify(recentClientsList) %>, <%= JSON.stringify(initialClient) %>, <%= JSON.stringify(invoice ? [] : recentItemsListNew) %>, <%= JSON.stringify(servicePresetsList) %>, <%= JSON.stringify(currencySymbolForm) %>, <%= JSON.stringify(_currency) %>)">
   <div class="flex items-center gap-3 mb-8">
-    <a href="/invoices" class="text-gray-400 hover:text-gray-600 text-sm">← Invoices</a>
+    <a href="/invoices" class="text-gray-600 hover:text-gray-600 text-sm">← Invoices</a>
     <span class="text-gray-300">/</span>
     <h1 class="text-2xl font-bold text-gray-900"><%= invoice ? 'Edit Invoice' : 'New Invoice' %></h1>
   </div>
@@ -138,7 +145,7 @@
     </div>
   <% } %>
 
-  <form action="/invoices/<%= invoice ? invoice.id + '/edit' : 'new' %>" method="POST">
+  <form action="/invoices/<%= invoice ? invoice.id + '/edit' : 'new' %>" method="POST" data-guard>
     <input type="hidden" name="_csrf" value="<%= locals.csrfToken || '' %>">
 
     <% if (showBusinessNameCaptureNew) { %>
@@ -170,14 +177,15 @@
           <div>
             <label class="block text-sm font-medium text-gray-700 mb-1">Invoice Number</label>
             <input type="text" name="invoice_number" required
-              value="<%= invoice ? invoice.invoice_number : invoiceNumber %>"
+              value="<%= invoice ? invoice.invoice_number : (typed && typed.invoice_number) || invoiceNumber %>"
+              <% if (invoice) { %>readonly title="The number stays the same once an invoice exists"<% } %>
               class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-hidden focus:ring-2 focus:ring-brand-500">
           </div>
           <div class="grid grid-cols-2 gap-3">
             <div>
               <label class="block text-sm font-medium text-gray-700 mb-1">Issue Date</label>
-              <input type="date" name="issued_date"
-                value="<%= invoice ? invoice.issued_date.toISOString().split('T')[0] : new Date().toISOString().split('T')[0] %>"
+              <input type="date" name="issued_date" id="issued-date" x-ref="issued" required
+                value="<%= invoice ? _iso(invoice.issued_date) : (typed && typed.issued_date) || _iso(new Date()) %>"
                 class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-hidden focus:ring-2 focus:ring-brand-500">
             </div>
             <%
@@ -192,21 +200,24 @@
               }
             %>
             <div>
-              <label class="block text-sm font-medium text-gray-700 mb-1">Due Date <span class="text-gray-400 font-normal text-xs">(defaults to <%= _termsDays %> days)</span></label>
-              <input type="date" name="due_date"
-                value="<%= invoice && invoice.due_date ? invoice.due_date.toISOString().split('T')[0] : new Date(Date.now() + _termsDays*86400000).toISOString().split('T')[0] %>"
+              <label class="block text-sm font-medium text-gray-700 mb-1">Due Date <span class="text-gray-600 font-normal text-xs">(defaults to <%= _termsDays %> days)</span></label>
+              <input type="date" name="due_date" x-ref="due"
+                value="<%= invoice ? (invoice.due_date ? _iso(invoice.due_date) : '') : (typed && typed.due_date) || _iso(Date.now() + _termsDays*86400000) %>"
                 class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-hidden focus:ring-2 focus:ring-brand-500">
             </div>
           </div>
-          <% if (invoice) { %>
-          <div>
-            <label class="block text-sm font-medium text-gray-700 mb-1">Status</label>
-            <select name="status" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-hidden focus:ring-2 focus:ring-brand-500">
-              <% ['draft','sent','paid','overdue'].forEach(s => { %>
-                <option value="<%= s %>" <%= invoice.status === s ? 'selected' : '' %>><%= s.charAt(0).toUpperCase()+s.slice(1) %></option>
-              <% }) %>
-            </select>
+          <div class="-mt-1 flex flex-wrap items-center gap-1.5 text-[13px]" role="group" aria-label="Set the due date" data-testid="due-date-shortcuts">
+            <span class="mr-1 text-gray-600">Due in</span>
+            <% [[0, 'On receipt'], [7, '7 days'], [14, '14 days'], [30, '30 days'], [60, '60 days']].forEach(([days, label]) => { %>
+              <button type="button" class="rounded-full border border-gray-300 px-2.5 py-1 font-medium text-gray-700 transition hover:bg-gray-100" @click="dueIn(<%= days %>)"><%= label %></button>
+            <% }) %>
           </div>
+          <% if (_currencies.length) { %>
+            <label class="field">Currency
+              <select name="currency" x-model="currency" @change="setCurrency()" data-testid="invoice-form-currency">
+                <% _currencies.forEach((c) => { %><option value="<%= c.code %>" data-symbol="<%= c.symbol %>" <%= c.code === _currency ? 'selected' : '' %>><%= c.label %></option><% }) %>
+              </select>
+            </label>
           <% } %>
         </div>
       </div>
@@ -225,7 +236,7 @@
                 <option value="<%= idx %>"><%= c.client_name %><%= c.client_email ? ' · ' + c.client_email : '' %></option>
               <% }) %>
             </select>
-            <p class="text-xs text-gray-400 mt-1">Selecting fills the fields below — you can still edit them.</p>
+            <p class="text-xs text-gray-600 mt-1">Selecting fills the fields below — you can still edit them.</p>
           </div>
           <% } %>
           <div>
@@ -240,21 +251,26 @@
               placeholder="client@example.com"
               class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-hidden focus:ring-2 focus:ring-brand-500">
           </div>
+          <details x-ref="moreClient" <%= initialClient.phone || initialClient.address ? 'open' : '' %>>
+            <summary class="cursor-pointer text-sm font-medium text-gray-700 hover:text-gray-900">Phone and address</summary>
+            <div class="mt-3 space-y-4">
           <div>
             <label class="block text-sm font-medium text-gray-700 mb-1">
-              Client Phone <span class="text-gray-400 font-normal text-xs">(optional — pre-fills SMS &amp; WhatsApp share)</span>
+              Client Phone <span class="text-gray-600 font-normal text-xs">(optional — pre-fills SMS &amp; WhatsApp share)</span>
             </label>
             <input type="tel" inputmode="tel" name="client_phone" x-model="clientPhone"
               data-testid="invoice-new-client-phone-input"
               placeholder="+1 555 123 4567"
               class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-hidden focus:ring-2 focus:ring-brand-500">
-            <p class="text-xs text-gray-400 mt-1">Include the country code (<code class="bg-gray-100 px-1 rounded">+1</code> for US/Canada) so WhatsApp can route the message.</p>
+            <p class="text-xs text-gray-600 mt-1">Include the country code (<code class="bg-gray-100 px-1 rounded">+1</code> for US/Canada) so WhatsApp can route the message.</p>
           </div>
           <div>
             <label class="block text-sm font-medium text-gray-700 mb-1">Client Address</label>
             <textarea name="client_address" rows="3" placeholder="123 Main St&#10;City, State 12345" x-model="clientAddress"
               class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-hidden focus:ring-2 focus:ring-brand-500"></textarea>
           </div>
+            </div>
+          </details>
         </div>
       </div>
     </div>
@@ -275,7 +291,7 @@
               <option value="<%= idx %>"><%= it.description %> &middot; qty <%= it.quantity %> &times; <%= currencySymbolForm %><%= it.unit_price.toFixed(2) %></option>
             <% }) %>
           </select>
-          <p class="text-xs text-gray-400 mt-1">Selecting fills (or adds) a line below &mdash; you can still edit it.</p>
+          <p class="text-xs text-gray-600 mt-1">Selecting fills (or adds) a line below &mdash; you can still edit it.</p>
         </div>
       <% } else if (servicePresetsList.length > 0) { %>
         <div data-service-presets data-testid="invoice-new-service-presets"
@@ -338,7 +354,7 @@
       <div class="mt-6 border-t border-gray-100 pt-4">
         <div class="flex flex-col items-end gap-2 text-sm">
           <div class="flex justify-between w-64">
-            <span class="text-gray-500">Subtotal</span>
+            <span class="text-gray-600">Subtotal</span>
             <span class="font-medium" x-text="currencySymbol + subtotal.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })"></span>
           </div>
           <%
@@ -354,17 +370,17 @@
           %>
           <div class="flex items-center justify-between w-64">
             <div class="flex items-center gap-2">
-              <span class="text-gray-500">Tax</span>
+              <span class="text-gray-600">Tax</span>
               <input type="number" x-model.number="taxRate" min="0" max="100" step="0.1"
                 @input="recalculate()" placeholder="0"
                 data-testid="invoice-form-tax-rate"
                 class="w-14 border border-gray-300 rounded px-2 py-1 text-xs text-center focus:outline-hidden focus:ring-2 focus:ring-brand-500">
-              <span class="text-gray-400 text-xs">%</span>
+              <span class="text-gray-600 text-xs">%</span>
             </div>
             <span class="font-medium" x-text="currencySymbol + taxAmount.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })"></span>
           </div>
           <% if (!invoice && _taxDefault > 0) { %>
-            <p class="text-[11px] text-gray-400 w-64 text-right -mt-1" data-testid="invoice-form-tax-default-hint">
+            <p class="text-[11px] text-gray-600 w-64 text-right -mt-1" data-testid="invoice-form-tax-default-hint">
               Defaulting to your saved <%= _taxDefault %>% rate — <a href="/billing/settings" class="underline hover:text-gray-600">change in settings</a>.
             </p>
           <% } %>
@@ -387,7 +403,7 @@
     <div class="bg-surface rounded-2xl border border-gray-200 p-6 mt-6">
       <h2 class="mb-4 font-semibold text-gray-900">Notes</h2>
       <textarea name="notes" rows="3" data-testid="invoice-form-notes" placeholder="Payment terms, bank details, thank you note..."
-        class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-hidden focus:ring-2 focus:ring-brand-500"><%= invoice ? (invoice.notes || '') : ((locals.user && user.default_invoice_notes) ? user.default_invoice_notes : '') %></textarea>
+        class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-hidden focus:ring-2 focus:ring-brand-500"><%= invoice ? (invoice.notes || '') : typed ? typed.notes : ((locals.user && user.default_invoice_notes) ? user.default_invoice_notes : '') %></textarea>
     </div>
 
     <% if (showPaymentInstructionsCaptureNew) { %>
@@ -412,7 +428,7 @@
 
     <!-- Actions -->
     <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mt-6">
-      <a href="/invoices" class="text-gray-500 hover:text-gray-700 text-sm order-2 sm:order-1">Cancel</a>
+      <a href="/invoices" class="text-gray-600 hover:text-gray-700 text-sm order-2 sm:order-1">Cancel</a>
       <div class="flex flex-col sm:flex-row gap-2 sm:items-center order-1 sm:order-2">
         <% if (canEmailFromFormNew) { %>
           <button type="submit"
@@ -430,7 +446,7 @@
               ? 'bg-brand-300 text-white cursor-not-allowed'
               : 'bg-brand-600 text-white hover:bg-brand-600/90'"
             class="font-semibold px-6 py-3 rounded-xl transition">
-            <span x-show="!clientEmail || !clientEmail.trim()">Add client email to send &darr;</span>
+            <span x-show="!clientEmail || !clientEmail.trim()">Add client email to send</span>
             <span x-show="clientEmail && clientEmail.trim()" x-cloak>Create &amp; email to client &rarr;</span>
           </button>
         <% } else if (canShareFromFormNew) { %>
@@ -453,14 +469,14 @@
             name="action" value="create_and_sms"
             data-testid="invoice-new-submit-sms"
             data-action="create_and_sms"
-            class="btn btn-primary">
+            class="btn btn-secondary">
             <%- include('partials/icon', { name: 'phone' }) %> Create &amp; open SMS &rarr;
           </button>
           <button type="submit"
             name="action" value="create_and_whatsapp"
             data-testid="invoice-new-submit-whatsapp"
             data-action="create_and_whatsapp"
-            class="btn btn-primary">
+            class="btn btn-secondary">
             <%- include('partials/icon', { name: 'message' }) %> Create &amp; open WhatsApp &rarr;
           </button>
         <% } else if (canEmailFromFormEdit) { %>
@@ -479,7 +495,7 @@
               ? 'bg-brand-300 text-white cursor-not-allowed'
               : 'bg-brand-600 text-white hover:bg-brand-600/90'"
             class="font-semibold px-6 py-3 rounded-xl transition">
-            <span x-show="!clientEmail || !clientEmail.trim()">Add client email to send &darr;</span>
+            <span x-show="!clientEmail || !clientEmail.trim()">Add client email to send</span>
             <span x-show="clientEmail && clientEmail.trim()" x-cloak>Update &amp; email to client &rarr;</span>
           </button>
         <% } else if (canShareFromFormEdit) { %>
@@ -502,14 +518,14 @@
             name="action" value="update_and_sms"
             data-testid="invoice-edit-submit-sms"
             data-action="update_and_sms"
-            class="btn btn-primary">
+            class="btn btn-secondary">
             <%- include('partials/icon', { name: 'message' }) %> Update &amp; open SMS &rarr;
           </button>
           <button type="submit"
             name="action" value="update_and_whatsapp"
             data-testid="invoice-edit-submit-whatsapp"
             data-action="update_and_whatsapp"
-            class="btn btn-primary">
+            class="btn btn-secondary">
             <%- include('partials/icon', { name: 'phone' }) %> Update &amp; open WhatsApp &rarr;
           </button>
         <% } else { %>
@@ -522,19 +538,19 @@
       </div>
     </div>
     <% if (canEmailFromFormNew) { %>
-      <p class="text-xs text-gray-400 pt-1 text-right" data-testid="invoice-new-email-hint">
+      <p class="text-xs text-gray-600 pt-1 text-right" data-testid="invoice-new-email-hint">
         &ldquo;Email to client&rdquo; sends the invoice straight to their inbox and marks it as sent in one tap.
       </p>
     <% } else if (canShareFromFormNew) { %>
-      <p class="text-xs text-gray-400 pt-1 text-right" data-testid="invoice-new-share-hint">
+      <p class="text-xs text-gray-600 pt-1 text-right" data-testid="invoice-new-share-hint">
         &ldquo;Open Email&rdquo;, &ldquo;Open SMS&rdquo;, or &ldquo;Open WhatsApp&rdquo; marks this as sent and pre-fills the message with a tap-to-pay link &mdash; pick your app to deliver it.
       </p>
     <% } else if (canEmailFromFormEdit) { %>
-      <p class="text-xs text-gray-400 pt-1 text-right" data-testid="invoice-edit-email-hint">
+      <p class="text-xs text-gray-600 pt-1 text-right" data-testid="invoice-edit-email-hint">
         &ldquo;Update &amp; email to client&rdquo; saves your changes, emails the invoice, and marks it as sent in one tap.
       </p>
     <% } else if (canShareFromFormEdit) { %>
-      <p class="text-xs text-gray-400 pt-1 text-right" data-testid="invoice-edit-share-hint">
+      <p class="text-xs text-gray-600 pt-1 text-right" data-testid="invoice-edit-share-hint">
         &ldquo;Update &amp; open Email/SMS/WhatsApp&rdquo; saves your changes, marks the invoice as sent, and pre-fills a share message with a tap-to-pay link.
       </p>
     <% } %>
@@ -542,13 +558,14 @@
 </div>
 
 <script>
-function invoiceEditor(initialItems, initialRecentClients, initialClient, initialRecentItems, initialServicePresets, initialCurrencySymbol) {
+function invoiceEditor(initialItems, initialRecentClients, initialClient, initialRecentItems, initialServicePresets, initialCurrencySymbol, initialCurrency) {
   const c = initialClient && typeof initialClient === 'object' ? initialClient : {};
   return {
     items: initialItems && initialItems.length > 0
       ? initialItems.map(i => ({ description: i.description, quantity: Number(i.quantity), unit_price: Number(i.unit_price) }))
       : [{ description: '', quantity: 1, unit_price: 0 }],
-    taxRate: <%= invoice ? Number(invoice.tax_rate) : _taxDefault %>,
+    currency: initialCurrency || 'USD',
+    taxRate: <%= invoice ? Number(invoice.tax_rate) : typed ? typed.tax_rate : _taxDefault %>,
     subtotal: 0,
     taxAmount: 0,
     total: 0,
@@ -580,6 +597,19 @@ function invoiceEditor(initialItems, initialRecentClients, initialClient, initia
       this.clientEmail = c.client_email || '';
       this.clientAddress = c.client_address || '';
       this.clientPhone = c.client_phone || '';
+      if (this.clientPhone || this.clientAddress) this.$refs.moreClient.open = true;
+    },
+
+    // Counts from the issue date, which may not be today.
+    dueIn(days) {
+      const from = new Date((this.$refs.issued.value || new Date().toISOString().slice(0, 10)) + 'T00:00:00Z');
+      from.setUTCDate(from.getUTCDate() + days);
+      this.$refs.due.value = from.toISOString().slice(0, 10);
+    },
+
+    setCurrency() {
+      const option = this.$root.querySelector('[name="currency"]').selectedOptions[0];
+      if (option) this.currencySymbol = option.dataset.symbol;
     },
 
     // Quick-pick a previously-billed line item. If the LAST line is empty
@@ -646,9 +676,11 @@ function invoiceEditor(initialItems, initialRecentClients, initialClient, initia
       this.recalculate();
     },
     recalculate() {
-      this.subtotal = this.items.reduce((s, i) => s + (Number(i.quantity) * Number(i.unit_price)), 0);
-      this.taxAmount = this.subtotal * (this.taxRate / 100);
-      this.total = this.subtotal + this.taxAmount;
+      // Rounded line by line, so the figures on the invoice always add up.
+      const cents = (n) => Math.round((n + Number.EPSILON) * 100) / 100;
+      this.subtotal = cents(this.items.reduce((s, i) => s + cents(Number(i.quantity) * Number(i.unit_price)), 0));
+      this.taxAmount = cents(this.subtotal * ((Number(this.taxRate) || 0) / 100));
+      this.total = cents(this.subtotal + this.taxAmount);
     }
   };
 }

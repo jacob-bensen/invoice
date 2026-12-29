@@ -718,3 +718,139 @@ DROP TRIGGER IF EXISTS invoices_set_currency ON invoices;
 CREATE TRIGGER invoices_set_currency
   BEFORE INSERT ON invoices
   FOR EACH ROW EXECUTE FUNCTION set_invoice_currency();
+
+-- ---------------------------------------------------------------------------
+-- Payments recorded against an invoice: deposits, part payments and card
+-- payments. invoices.amount_paid is their sum. An invoice marked paid by hand
+-- has no row for whatever was left; that remainder counts as collected at
+-- paid_at (see lib/balance.js).
+CREATE TABLE IF NOT EXISTS payments (
+  id SERIAL PRIMARY KEY,
+  invoice_id INTEGER NOT NULL REFERENCES invoices(id) ON DELETE CASCADE,
+  amount DECIMAL(12,2) NOT NULL CHECK (amount > 0),
+  method VARCHAR(20) NOT NULL DEFAULT 'other',
+  paid_on DATE NOT NULL DEFAULT CURRENT_DATE,
+  note VARCHAR(200),
+  -- Stripe checkout session id. Unique, so a redelivered webhook is a no-op.
+  external_id VARCHAR(255) UNIQUE,
+  created_at TIMESTAMP DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS idx_payments_invoice_id ON payments(invoice_id);
+
+ALTER TABLE invoices ADD COLUMN IF NOT EXISTS amount_paid DECIMAL(12,2) NOT NULL DEFAULT 0;
+
+-- What the Stripe link charges, so a changed balance can be noticed and the
+-- link replaced.
+ALTER TABLE invoices ADD COLUMN IF NOT EXISTS payment_link_amount DECIMAL(12,2);
+UPDATE invoices SET payment_link_amount = total
+ WHERE payment_link_id IS NOT NULL AND payment_link_amount IS NULL;
+
+-- ---------------------------------------------------------------------------
+-- Clients. Invoices keep their own copy of the client's details, because a
+-- sent invoice must not change when the client later moves. The trigger below
+-- links each invoice to its client and creates the client when needed, so no
+-- code path that writes invoices has to know about it.
+CREATE TABLE IF NOT EXISTS clients (
+  id SERIAL PRIMARY KEY,
+  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  name VARCHAR(255) NOT NULL,
+  email VARCHAR(255),
+  phone VARCHAR(50),
+  address TEXT,
+  notes TEXT,
+  created_at TIMESTAMP DEFAULT NOW(),
+  updated_at TIMESTAMP DEFAULT NOW()
+);
+-- One client per email address, or per name when there is no email.
+CREATE UNIQUE INDEX IF NOT EXISTS idx_clients_identity
+  ON clients (user_id, LOWER(TRIM(COALESCE(NULLIF(email, ''), name))));
+
+ALTER TABLE invoices ADD COLUMN IF NOT EXISTS client_id INTEGER REFERENCES clients(id) ON DELETE SET NULL;
+CREATE INDEX IF NOT EXISTS idx_invoices_client_id ON invoices(client_id);
+
+-- Existing invoices: the newest one per client supplies the details.
+INSERT INTO clients (user_id, name, email, phone, address)
+SELECT DISTINCT ON (user_id, LOWER(TRIM(COALESCE(NULLIF(client_email, ''), client_name))))
+       user_id, client_name, NULLIF(client_email, ''), client_phone, client_address
+  FROM invoices
+ WHERE client_id IS NULL AND user_id IS NOT NULL AND NOT COALESCE(is_seed, false) AND TRIM(client_name) <> ''
+ ORDER BY user_id, LOWER(TRIM(COALESCE(NULLIF(client_email, ''), client_name))), created_at DESC
+ON CONFLICT DO NOTHING;
+UPDATE invoices i SET client_id = c.id
+  FROM clients c
+ WHERE i.client_id IS NULL AND NOT COALESCE(i.is_seed, false) AND TRIM(i.client_name) <> ''
+   AND c.user_id = i.user_id
+   AND LOWER(TRIM(COALESCE(NULLIF(c.email, ''), c.name))) = LOWER(TRIM(COALESCE(NULLIF(i.client_email, ''), i.client_name)));
+
+CREATE OR REPLACE FUNCTION link_invoice_client() RETURNS trigger AS $$
+DECLARE
+  identity TEXT := LOWER(TRIM(COALESCE(NULLIF(NEW.client_email, ''), NEW.client_name)));
+  found_id INTEGER;
+BEGIN
+  IF COALESCE(NEW.is_seed, false) OR TRIM(COALESCE(NEW.client_name, '')) = '' THEN
+    NEW.client_id := NULL;
+    RETURN NEW;
+  END IF;
+  IF TG_OP = 'UPDATE' AND NEW.client_id IS NOT NULL
+     AND NEW.client_name IS NOT DISTINCT FROM OLD.client_name
+     AND NEW.client_email IS NOT DISTINCT FROM OLD.client_email
+     AND NEW.client_phone IS NOT DISTINCT FROM OLD.client_phone
+     AND NEW.client_address IS NOT DISTINCT FROM OLD.client_address THEN
+    RETURN NEW;
+  END IF;
+
+  SELECT id INTO found_id FROM clients
+   WHERE user_id = NEW.user_id AND LOWER(TRIM(COALESCE(NULLIF(email, ''), name))) = identity;
+
+  -- Correcting the details on a client's only invoice corrects the client,
+  -- instead of leaving a misspelt one behind.
+  IF found_id IS NULL AND TG_OP = 'UPDATE' AND OLD.client_id IS NOT NULL
+     AND NOT EXISTS (SELECT 1 FROM invoices WHERE client_id = OLD.client_id AND id <> NEW.id) THEN
+    found_id := OLD.client_id;
+  END IF;
+
+  IF found_id IS NULL THEN
+    INSERT INTO clients (user_id, name, email, phone, address)
+    VALUES (NEW.user_id, NEW.client_name, NULLIF(NEW.client_email, ''), NEW.client_phone, NEW.client_address)
+    ON CONFLICT (user_id, LOWER(TRIM(COALESCE(NULLIF(email, ''), name))))
+    DO UPDATE SET updated_at = NOW()
+    RETURNING id INTO found_id;
+  ELSE
+    UPDATE clients SET
+      name = NEW.client_name,
+      email = NULLIF(NEW.client_email, ''),
+      phone = COALESCE(NULLIF(NEW.client_phone, ''), phone),
+      address = COALESCE(NULLIF(NEW.client_address, ''), address),
+      updated_at = NOW()
+     WHERE id = found_id;
+  END IF;
+  NEW.client_id := found_id;
+  RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+DROP TRIGGER IF EXISTS invoices_link_client ON invoices;
+CREATE TRIGGER invoices_link_client
+  BEFORE INSERT OR UPDATE OF client_name, client_email, client_phone, client_address ON invoices
+  FOR EACH ROW EXECUTE FUNCTION link_invoice_client();
+
+-- ---------------------------------------------------------------------------
+-- Recurring invoices. Each run copies source_invoice_id. Dates are counted
+-- from anchor_date, so "monthly on the 31st" returns to the 31st after
+-- February.
+CREATE TABLE IF NOT EXISTS recurring_invoices (
+  id SERIAL PRIMARY KEY,
+  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  source_invoice_id INTEGER NOT NULL UNIQUE REFERENCES invoices(id) ON DELETE CASCADE,
+  frequency VARCHAR(12) NOT NULL CHECK (frequency IN ('weekly', 'biweekly', 'monthly', 'quarterly', 'yearly')),
+  anchor_date DATE NOT NULL,
+  next_run DATE NOT NULL,
+  end_date DATE,
+  auto_send BOOLEAN NOT NULL DEFAULT false,
+  active BOOLEAN NOT NULL DEFAULT true,
+  last_run_at TIMESTAMP,
+  last_invoice_id INTEGER REFERENCES invoices(id) ON DELETE SET NULL,
+  created_at TIMESTAMP DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS idx_recurring_due ON recurring_invoices(next_run) WHERE active;
+CREATE INDEX IF NOT EXISTS idx_recurring_user_id ON recurring_invoices(user_id);

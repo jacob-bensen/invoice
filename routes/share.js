@@ -16,6 +16,8 @@ const express = require('express');
 const { db } = require('../db');
 const { isValidPublicToken } = require('../lib/share-link');
 const { displayStatus } = require('../lib/invoice-stats');
+const { ensurePayLink } = require('../lib/pay-link');
+const { balanceDue } = require('../lib/balance');
 const { isLikelyBotUserAgent } = require('../lib/client-view');
 const emailLib = require('../lib/email');
 const { triggerFirstSentCelebration } = require('../lib/first-sent-celebration');
@@ -125,6 +127,16 @@ router.get('/i/:token', async (req, res) => {
     });
   }
 
+  // The invoice may have been shared by link rather than by email, so this is
+  // where its Pay button is first needed.
+  if (invoice.owner_id && !isLikelyBotUserAgent(req.get('user-agent'))) {
+    await ensurePayLink(db, invoice, {
+      id: invoice.owner_id,
+      plan: invoice.owner_plan,
+      default_currency: invoice.owner_default_currency
+    });
+  }
+
   const claimed = req.query && req.query.claimed === '1';
   // Per-invoice OpenGraph metadata (Milestone 4 — first invoice sent → first
   // payment received). When a freelancer shares the /i/<token> URL via
@@ -154,7 +166,7 @@ router.get('/i/:token', async (req, res) => {
     cashapp: invoice.owner_cashapp_handle,
     paypal: invoice.owner_paypal_me_handle,
     zelle: invoice.owner_zelle_handle,
-    amount: invoice.total,
+    amount: balanceDue(invoice) || invoice.total,
     invoiceNumber: invoice.invoice_number,
     currency: invoiceCurrency
   });
@@ -170,6 +182,7 @@ router.get('/i/:token', async (req, res) => {
     invoiceCurrency,
     formatMoney,
     supportedCurrencies: SUPPORTED_CURRENCIES,
+    publicPage: true,
     ogTitle: ogFields.title || `Invoice ${invoice.invoice_number} — DecentInvoice`,
     ogDescription: ogFields.description || PUBLIC_INVOICE_OG_DEFAULT_DESCRIPTION,
     ogPath: `/i/${token.trim()}`,

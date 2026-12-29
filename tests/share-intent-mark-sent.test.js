@@ -428,32 +428,6 @@ async function testViewWiresAllFourIntentsInPublicShareSection() {
     'Copy button in public-share-section must call fireIntent("copy")');
 }
 
-async function testViewWiresAllFourIntentsInProPayLinkSection() {
-  const html = await renderInvoiceView({
-    userPlan: 'pro',
-    payment_link_url: 'https://buy.stripe.com/test_xyz'
-  });
-  // Pro pay-link section: starts at the "Payment Link" header inside the
-  // `if invoice.payment_link_url && user.plan === 'pro'` branch.
-  const sectionStart = html.indexOf('Payment Link');
-  assert.ok(sectionStart >= 0, 'Pro pay-link section present');
-  // Take everything from there onward — the Notes block at the end is fine
-  // to include since it has no share-intent buttons.
-  const section = html.slice(sectionStart);
-  // The pay-link section has its own scope with fireIntent — verify each
-  // surface carries the call exactly. We look for the @click attribute
-  // adjacent to data-share="<kind>" to disambiguate from the public-share
-  // section's own occurrences (which use x-bind:href).
-  assert.ok(/data-share="whatsapp"[\s\S]{0,200}fireIntent\(['"]whatsapp['"]\)/.test(section),
-    'Pro pay-link WhatsApp anchor must call fireIntent("whatsapp")');
-  assert.ok(/data-share="sms"[\s\S]{0,200}fireIntent\(['"]sms['"]\)/.test(section),
-    'Pro pay-link SMS anchor must call fireIntent("sms")');
-  assert.ok(/data-share="email"[\s\S]{0,200}fireIntent\(['"]email['"]\)/.test(section),
-    'Pro pay-link Email anchor must call fireIntent("email")');
-  assert.ok(/data-share-intent="copy"[\s\S]{0,200}fireIntent\(['"]copy['"]\)/.test(section),
-    'Pro pay-link Copy button must call fireIntent("copy")');
-}
-
 async function testViewFireIntentPostsKeepaliveWithCsrf() {
   // The fireIntent helper must use fetch with keepalive:true so the
   // request survives the page handing off to a native compose handler
@@ -470,20 +444,6 @@ async function testViewFireIntentPostsKeepaliveWithCsrf() {
     'fireIntent fetch must carry the X-CSRF-Token header sourced from locals.csrfToken');
   assert.ok(/fireIntent\(kind\)[\s\S]{0,600}JSON\.stringify\(\s*\{\s*intent:\s*kind\s*\}\s*\)/.test(html),
     'fireIntent must POST a JSON body with the intent kind so the route receives the whitelisted value');
-}
-
-async function testViewFireIntentPresentInBothScopesForProUser() {
-  // A Pro user with a pay-link sees TWO independent x-data scopes that
-  // both expose fireIntent (public-share-section + Pro pay-link card).
-  // Each scope defines its own fireIntent — count both occurrences so a
-  // regression that consolidated the methods incorrectly would surface.
-  const html = await renderInvoiceView({
-    userPlan: 'pro',
-    payment_link_url: 'https://buy.stripe.com/test_xyz'
-  });
-  const matches = html.match(/fireIntent\(kind\)/g) || [];
-  assert.strictEqual(matches.length, 2,
-    'Pro user with pay-link has exactly 2 fireIntent definitions — one per x-data scope; got ' + matches.length);
 }
 
 async function testViewFireIntentSwallowsErrors() {
@@ -525,9 +485,7 @@ async function run() {
     ['POST /invoices/:id/share-intent: cross-tenant invoice id is 404, mark helper never fires', testRoute404ForCrossTenantInvoice],
     ['POST /invoices/:id/share-intent: missing invoice is 404', testRoute404ForMissingInvoice],
     ['view: all 4 share-intent surfaces in public-share-section call fireIntent(kind)', testViewWiresAllFourIntentsInPublicShareSection],
-    ['view: all 4 share-intent surfaces in Pro pay-link section call fireIntent(kind)', testViewWiresAllFourIntentsInProPayLinkSection],
     ['view: fireIntent fetch uses keepalive:true + X-CSRF-Token + JSON body', testViewFireIntentPostsKeepaliveWithCsrf],
-    ['view: Pro user with pay-link has fireIntent defined in BOTH x-data scopes', testViewFireIntentPresentInBothScopesForProUser],
     ['view: fireIntent swallows fetch errors so the native handoff never breaks', testViewFireIntentSwallowsErrors],
     ['schema.sql: sent_via_share_intent_at migration is idempotent', testSchemaIdempotent]
   ];

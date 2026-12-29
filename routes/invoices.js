@@ -3,10 +3,14 @@ const { body, validationResult } = require('express-validator');
 const { db } = require('../db');
 const { requireAuth } = require('../middleware/auth');
 const stripePaymentLinkLib = require('../lib/stripe-payment-link');
-const { createInvoicePaymentLink } = stripePaymentLinkLib;
+const { ensurePayLink, PAID_PLANS } = require('../lib/pay-link');
+const { amountCollected, amountPaid, balanceDue } = require('../lib/balance');
 // Test stubs may omit parsePaymentMethods — fall back to card-only.
 const parsePaymentMethods = stripePaymentLinkLib.parsePaymentMethods || (() => ['card']);
-const { firePaidWebhook, buildPaidPayload } = require('../lib/outbound-webhook');
+const { invoiceActivity, PAYMENT_LABELS } = require('../lib/invoice-activity');
+const { FREQUENCIES, nextOccurrence } = require('../lib/recurrence');
+const { PAYMENT_METHODS } = require('./payments');
+const { announcePaid } = require('../lib/invoice-paid');
 const {
   sendInvoiceEmail,
   sendInvoiceTestEmail,
@@ -18,13 +22,12 @@ const {
   resolveReplyTo: resolveEmailReplyTo
 } = require('../lib/email');
 const { loadProSubscriberCount } = require('../lib/pro-subscriber-count');
-const { triggerFirstPaidCelebration, buildReferralUrl } = require('../lib/celebration');
+const { buildReferralUrl } = require('../lib/celebration');
 const { triggerFirstSentCelebration } = require('../lib/first-sent-celebration');
-const { triggerPaidReceipt } = require('../lib/paid-receipt');
 const { buildShareSurfaceForInvoice } = require('../lib/share-link');
 const { normalizeClientPhone } = require('../lib/phone');
 const { SERVICE_PRESETS } = require('../lib/service-presets');
-const { resolveInvoiceCurrency, getCurrencySymbol, formatMoney, SUPPORTED_CURRENCIES } = require('../lib/currency');
+const { resolveInvoiceCurrency, normalizeCurrencyCode, getCurrencySymbol, formatMoney, SUPPORTED_CURRENCIES } = require('../lib/currency');
 const { buildPayLinks } = require('../lib/payment-handles');
 const { displayStatus, monthlyRevenue } = require('../lib/invoice-stats');
 const { toCsv } = require('../lib/csv');
@@ -32,6 +35,47 @@ const { buildPublicInvoiceOg, PUBLIC_INVOICE_OG_DEFAULT_DESCRIPTION } = require(
 
 const router = express.Router();
 const FREE_LIMIT = 3;
+
+// What someone had typed into the invoice form, to put back after an error.
+function formDraft(body) {
+  let items = [];
+  try { items = JSON.parse(body.items); } catch (_) { /* nothing usable */ }
+  const text = (key) => (typeof body[key] === 'string' ? body[key] : '');
+  return {
+    client_name: text('client_name'),
+    client_email: text('client_email'),
+    client_phone: text('client_phone'),
+    client_address: text('client_address'),
+    invoice_number: text('invoice_number'),
+    issued_date: text('issued_date'),
+    due_date: text('due_date'),
+    notes: text('notes'),
+    tax_rate: Number(body.tax_rate) || 0,
+    items: Array.isArray(items) ? items : [],
+    business_name: text('business_name'),
+    payment_instructions: text('payment_instructions')
+  };
+}
+
+const localIso = (d) => [d.getFullYear(), d.getMonth() + 1, d.getDate()].map((n) => String(n).padStart(2, '0')).join('-');
+
+// Extra detail on a page: worth logging when it cannot load, not worth
+// losing the page over.
+async function loadOptional(what, load, fallback) {
+  try {
+    return await load();
+  } catch (err) {
+    console.error(`${what} lookup failed:`, err && err.message);
+    return fallback;
+  }
+}
+
+// Emails the client, making sure the email carries a working Pay button.
+async function emailInvoice(invoice, user) {
+  await ensurePayLink(db, invoice, user);
+  return sendInvoiceEmail(invoice, user);
+}
+
 const ALLOWED_INVOICE_STATUSES = ['draft', 'sent', 'paid', 'overdue'];
 // Whitelist of windows the recent-revenue JSON endpoint accepts (#117). Any
 // other value falls through to the default 30. Keeps the API surface small
@@ -40,7 +84,8 @@ const RECENT_REVENUE_WINDOWS = [7, 30, 90];
 
 router.get('/', requireAuth, async (req, res) => {
   try {
-    const [invoices, user, recentRevenue, oldestStaleDraft, oldestClientViewedUnpaid, oldestSentNotViewed, oldestOverdue, oldestPendingPaymentClaim, mostRecentlyViewed, recentClients] = await Promise.all([
+    const [payments, invoices, user, recentRevenue, oldestStaleDraft, oldestClientViewedUnpaid, oldestSentNotViewed, oldestOverdue, oldestPendingPaymentClaim, mostRecentlyViewed, recentClients] = await Promise.all([
+      loadOptional('Payments', () => db.getPaymentsByUser(req.session.user.id), []),
       db.getInvoicesByUser(req.session.user.id),
       db.getUserById(req.session.user.id),
       loadRecentRevenueStats(req.session.user.id),
@@ -108,7 +153,7 @@ router.get('/', requireAuth, async (req, res) => {
     // hero still renders correctly).
     const currency = (user && user.default_currency) ? user.default_currency : 'USD';
     const currencySymbol = getCurrencySymbol(currency);
-    res.render('dashboard', { title: 'Invoices', invoices: invoices.map((i) => ({ ...i, display_status: displayStatus(i), currency_symbol: i.currency ? getCurrencySymbol(i.currency) : currencySymbol })), revenueChart: monthlyRevenue(invoices.filter((i) => !i.currency || i.currency === currency)), user, flash, days_left_in_trial, onboarding, invoiceLimitProgress, recentRevenue: recentRevenueCard, annualUpgradePrompt, socialProof, celebration, staleDraftPrompt, paymentClaimPrompt, recentViewPrompt, clientViewedFollowupPrompt, sentNotViewedPrompt, overduePrompt, firstRealInvoicePrompt, freshDraftPrompt, repeatClientPrompt, paymentInstructionsPrompt, recentClientsQuickPicker, pendingQuickInvoice, tableFollowUpIntents, tableSendIntents, currency, currencySymbol, noindex: true });
+    res.render('dashboard', { title: 'Invoices', invoices: invoices.map((i) => ({ ...i, display_status: displayStatus(i), currency_symbol: i.currency ? getCurrencySymbol(i.currency) : currencySymbol })), revenueChart: monthlyRevenue(invoices.filter((i) => !i.currency || i.currency === currency), { payments }), user, flash, days_left_in_trial, onboarding, invoiceLimitProgress, recentRevenue: recentRevenueCard, annualUpgradePrompt, socialProof, celebration, staleDraftPrompt, paymentClaimPrompt, recentViewPrompt, clientViewedFollowupPrompt, sentNotViewedPrompt, overduePrompt, firstRealInvoicePrompt, freshDraftPrompt, repeatClientPrompt, paymentInstructionsPrompt, recentClientsQuickPicker, pendingQuickInvoice, tableFollowUpIntents, tableSendIntents, currency, currencySymbol, noindex: true });
   } catch (err) {
     console.error(err);
     res.render('dashboard', {
@@ -146,10 +191,11 @@ router.get('/export.csv', requireAuth, async (req, res, next) => {
       return [d.getFullYear(), String(d.getMonth() + 1).padStart(2, '0'), String(d.getDate()).padStart(2, '0')].join('-');
     };
     const csv = toCsv(
-      ['Invoice', 'Client', 'Client email', 'Issued', 'Due', 'Paid', 'Status', 'Subtotal', 'Tax', 'Total', 'Currency'],
+      ['Invoice', 'Client', 'Client email', 'Issued', 'Due', 'Paid', 'Status', 'Subtotal', 'Tax', 'Total', 'Received', 'Balance', 'Currency'],
       invoices.filter((i) => !i.is_seed).map((i) => [
         i.invoice_number, i.client_name, i.client_email, day(i.issued_date), day(i.due_date), day(i.paid_at),
-        displayStatus(i), Number(i.subtotal), Number(i.tax_amount), Number(i.total), i.currency || currency
+        displayStatus(i), Number(i.subtotal), Number(i.tax_amount), Number(i.total),
+        amountCollected(i), i.status === 'draft' ? 0 : balanceDue(i), i.currency || currency
       ])
     );
     res.set('Cache-Control', 'no-store');
@@ -927,7 +973,7 @@ function buildFreshDraftPrompt(user, invoices, otherPrompts) {
     id: best.id,
     invoiceNumber: best.invoice_number || '',
     clientName: best.client_name || '',
-    total: Number(best.total) || 0,
+    total: Number(best.total) - amountPaid(best) || 0,
     ageMinutes,
     shareIntents,
     directEmail,
@@ -996,7 +1042,7 @@ function buildRecentViewPrompt(user, invoice, otherPrompts) {
     id: invoice.id,
     invoiceNumber: invoice.invoice_number || '',
     clientName: invoice.client_name || '',
-    total: Number(invoice.total) || 0,
+    total: Number(invoice.total) - amountPaid(invoice) || 0,
     minutesAgo,
     viewCount,
     status: invoice.status || 'sent',
@@ -1060,7 +1106,7 @@ function buildClientViewedFollowupPrompt(user, invoice, otherPrompts) {
     id: invoice.id,
     invoiceNumber: invoice.invoice_number || '',
     clientName: invoice.client_name || '',
-    total: Number(invoice.total) || 0,
+    total: Number(invoice.total) - amountPaid(invoice) || 0,
     daysAgo,
     hoursAgo,
     viewCount,
@@ -1110,7 +1156,7 @@ function buildSentNotViewedPrompt(user, invoice) {
     id: invoice.id,
     invoiceNumber: invoice.invoice_number || '',
     clientName: invoice.client_name || '',
-    total: Number(invoice.total) || 0,
+    total: Number(invoice.total) - amountPaid(invoice) || 0,
     daysAgo,
     hoursAgo,
     status: invoice.status || 'sent',
@@ -1172,7 +1218,7 @@ function buildPaymentClaimPrompt(user, invoice) {
     id: invoice.id,
     invoiceNumber: invoice.invoice_number || '',
     clientName: invoice.client_name || '',
-    total: Number(invoice.total) || 0,
+    total: Number(invoice.total) - amountPaid(invoice) || 0,
     method,
     methodLabel,
     reference,
@@ -1300,7 +1346,7 @@ function buildRepeatClientPrompt(invoices, opts) {
     sourceId: best.id,
     invoiceNumber: best.invoice_number || '',
     clientName: (best.client_name || '').trim(),
-    total: Number(best.total) || 0,
+    total: Number(best.total) - amountPaid(best) || 0,
     daysAgo
   };
 }
@@ -1433,7 +1479,7 @@ function buildOverduePrompt(user, invoice, otherPrompts) {
     invoiceNumber: invoice.invoice_number || '',
     clientName: invoice.client_name || '',
     clientEmail,
-    total: Number(invoice.total) || 0,
+    total: Number(invoice.total) - amountPaid(invoice) || 0,
     daysPastDue,
     status: invoice.status || 'sent',
     followUpIntents
@@ -1950,7 +1996,7 @@ router.post('/quick', requireAuth, [
     if (sendEmail) {
       let sendResult = null;
       try {
-        sendResult = await sendInvoiceEmail(invoice, user);
+        sendResult = await emailInvoice(invoice, user);
       } catch (e) {
         console.error('Quick invoice email send threw:', e && e.message);
       }
@@ -2020,11 +2066,16 @@ router.get('/new', requireAuth, async (req, res) => {
     loadRecentClients(req.session.user.id),
     loadRecentItems(req.session.user.id)
   ]);
+  const clientId = /^[1-9]\d{0,8}$/.test(req.query.client_id || '') ? Number(req.query.client_id) : null;
+  const client = clientId
+    ? await loadOptional('Client', () => db.getClientById(clientId, req.session.user.id), null) : null;
   const currency = resolveInvoiceCurrency(null, user);
   const currencySymbol = getCurrencySymbol(currency);
   res.render('invoice-form', {
     title: 'New Invoice',
     invoice: null,
+    prefillClient: client,
+    supportedCurrencies: SUPPORTED_CURRENCIES,
     invoiceNumber,
     recentClients,
     recentItems,
@@ -2054,18 +2105,15 @@ router.post('/new', requireAuth, [
       loadRecentClients(req.session.user.id),
       loadRecentItems(req.session.user.id)
     ]);
-    const currency = resolveInvoiceCurrency(null, user);
+    const currency = resolveInvoiceCurrency({ currency: req.body.currency }, user);
     const currencySymbol = getCurrencySymbol(currency);
     return res.render('invoice-form', {
       title: 'New Invoice',
-      invoice: null, invoiceNumber, recentClients, recentItems,
+      invoice: null, supportedCurrencies: SUPPORTED_CURRENCIES, invoiceNumber, recentClients, recentItems,
       servicePresets: SERVICE_PRESETS,
       user,
       flash: { type: 'error', message: errors.array()[0].msg },
-      submitted: {
-        business_name: req.body.business_name || '',
-        payment_instructions: req.body.payment_instructions || ''
-      },
+      submitted: formDraft(req.body),
       currency,
       currencySymbol,
       noindex: true
@@ -2088,6 +2136,7 @@ router.post('/new', requireAuth, [
       client_email: req.body.client_email || null,
       client_address: req.body.client_address || null,
       client_phone: normalizeClientPhone(req.body.client_phone),
+      currency: normalizeCurrencyCode(req.body.currency),
       items, subtotal, tax_rate, tax_amount, total,
       notes: req.body.notes || null,
       issued_date: req.body.issued_date || new Date().toISOString().split('T')[0],
@@ -2254,7 +2303,7 @@ router.post('/new', requireAuth, [
     if (sendEmail) {
       let sendResult = null;
       try {
-        sendResult = await sendInvoiceEmail(invoice, user);
+        sendResult = await emailInvoice(invoice, user);
       } catch (e) {
         console.error('New invoice email send threw:', e && e.message);
       }
@@ -2287,17 +2336,14 @@ router.post('/new', requireAuth, [
       loadRecentClients(req.session.user.id),
       loadRecentItems(req.session.user.id)
     ]);
-    const currency = resolveInvoiceCurrency(null, user);
+    const currency = resolveInvoiceCurrency({ currency: req.body.currency }, user);
     const currencySymbol = getCurrencySymbol(currency);
     res.render('invoice-form', {
-      title: 'New Invoice', invoice: null, invoiceNumber, recentClients, recentItems,
+      title: 'New Invoice', invoice: null, supportedCurrencies: SUPPORTED_CURRENCIES, invoiceNumber, recentClients, recentItems,
       servicePresets: SERVICE_PRESETS,
       user,
       flash: { type: 'error', message: 'Failed to save invoice. Please try again.' },
-      submitted: {
-        business_name: req.body.business_name || '',
-        payment_instructions: req.body.payment_instructions || ''
-      },
+      submitted: formDraft(req.body),
       currency,
       currencySymbol,
       noindex: true
@@ -2346,7 +2392,22 @@ router.get('/:id', requireAuth, async (req, res) => {
         : null
     });
     const paidNextInvoiceCard = buildPaidNextInvoiceCard(invoice, user);
+    const [payments, recurring] = await Promise.all([
+      loadOptional('Payments', () => db.getPaymentsForInvoice(invoice.id), []),
+      loadOptional('Schedule', () => db.getRecurringForInvoice(invoice.id, req.session.user.id), null)
+    ]);
+    const todayIso = localIso(new Date());
+    const issuedIso = invoice.issued_date ? localIso(new Date(invoice.issued_date)) : todayIso;
     res.render('invoice-view', {
+      payments,
+      recurring,
+      activity: invoiceActivity(invoice, payments, currency),
+      paymentLabels: PAYMENT_LABELS,
+      paymentMethodOptions: PAYMENT_METHODS,
+      frequencies: FREQUENCIES,
+      canRepeat: !!user && PAID_PLANS.has(user.plan),
+      suggestedRun: nextOccurrence(issuedIso, 'monthly', todayIso),
+      todayIso,
       displayStatus: displayStatus(invoice),
       title: `Invoice ${invoice.invoice_number}`,
       invoice,
@@ -2373,6 +2434,7 @@ router.get('/:id/print', requireAuth, async (req, res) => {
     const invoice = await db.getInvoiceById(req.params.id, req.session.user.id);
     if (!invoice) return res.redirect('/dashboard');
     const user = await db.getUserById(req.session.user.id);
+    await ensurePayLink(db, invoice, user);
     const currency = resolveInvoiceCurrency(invoice, user);
     const currencySymbol = getCurrencySymbol(currency);
     res.render('invoice-print', {
@@ -2475,6 +2537,8 @@ router.get('/:id/preview-public', requireAuth, async (req, res) => {
     invoice.owner_zelle_handle = owner.zelle_handle;
     invoice.owner_default_currency = owner.default_currency;
     invoice.owner_plan = owner.plan;
+    // The client's first visit would create the Pay button; show it here too.
+    await ensurePayLink(db, invoice, owner);
 
     const invoiceCurrency = resolveInvoiceCurrency(invoice);
     const tapToPayLinks = buildPayLinks({
@@ -2482,7 +2546,7 @@ router.get('/:id/preview-public', requireAuth, async (req, res) => {
       cashapp: invoice.owner_cashapp_handle,
       paypal: invoice.owner_paypal_me_handle,
       zelle: invoice.owner_zelle_handle,
-      amount: invoice.total,
+      amount: balanceDue(invoice) || invoice.total,
       invoiceNumber: invoice.invoice_number,
       currency: invoiceCurrency
     });
@@ -2494,6 +2558,7 @@ router.get('/:id/preview-public', requireAuth, async (req, res) => {
       invoice,
       displayStatus: displayStatus(invoice),
       preview: true,
+      publicPage: true,
       paymentClaimMethods: ['cash', 'check', 'venmo', 'zelle', 'bank_transfer', 'paypal', 'other'],
       paymentClaimReferenceMax: 200,
       paymentClaimNoteMax: 1000,
@@ -2524,7 +2589,7 @@ router.get('/:id/edit', requireAuth, async (req, res) => {
     const currency = resolveInvoiceCurrency(invoice, user);
     const currencySymbol = getCurrencySymbol(currency);
     res.render('invoice-form', {
-      title: 'Edit Invoice', invoice, invoiceNumber: invoice.invoice_number,
+      title: 'Edit Invoice', invoice, supportedCurrencies: SUPPORTED_CURRENCIES, invoiceNumber: invoice.invoice_number,
       recentClients, user, flash: null,
       currency, currencySymbol,
       noindex: true
@@ -2560,8 +2625,8 @@ router.post('/:id/edit', requireAuth, async (req, res) => {
     // Send-shortcut submits pin status='draft' on the update so the atomic
     // markInvoiceSentFromShareIntent flip below is the single source of
     // truth for the draft→sent transition. Regular submits keep the form-
-    // supplied status field (guarded by the whitelist).
-    const requestedStatus = canSend ? 'draft' : (req.body.status || 'draft');
+    // supplied status, or the current one when the form does not send it.
+    const requestedStatus = canSend ? 'draft' : (req.body.status || originalInvoice.status || 'draft');
     if (!ALLOWED_INVOICE_STATUSES.includes(requestedStatus)) {
       req.session.flash = { type: 'error', message: 'Invalid invoice status.' };
       return res.redirect(`/invoices/${req.params.id}/edit`);
@@ -2580,8 +2645,23 @@ router.post('/:id/edit', requireAuth, async (req, res) => {
       notes: req.body.notes || null,
       issued_date: req.body.issued_date,
       due_date: req.body.due_date || null,
-      status: requestedStatus
+      status: requestedStatus,
+      currency: normalizeCurrencyCode(req.body.currency)
     });
+
+    // Changing the total changes what is owed: the pay link has to follow,
+    // and a total that payments already cover settles the invoice.
+    if (updated && !canSend) {
+      const coveredByPayments = ['sent', 'overdue'].includes(updated.status)
+        && amountPaid(updated) > 0 && balanceDue(updated) === 0;
+      if (coveredByPayments) {
+        await db.updateInvoiceStatus(updated.id, req.session.user.id, 'paid');
+        updated.status = 'paid';
+      }
+      if (updated.payment_link_url) {
+        await ensurePayLink(db, updated, await db.getUserById(req.session.user.id));
+      }
+    }
 
     if (canSend && updated) {
       // Ensure the share surface has a public_token — a legacy draft created
@@ -2682,7 +2762,7 @@ router.post('/:id/edit', requireAuth, async (req, res) => {
         if (canEmail) {
           let sendResult = null;
           try {
-            sendResult = await sendInvoiceEmail(updated, user);
+            sendResult = await emailInvoice(updated, user);
           } catch (e) {
             console.error('Edit invoice email send threw:', e && e.message);
           }
@@ -2741,21 +2821,10 @@ router.post('/:id/status', requireAuth, async (req, res) => {
     if (updated && newStatus === 'sent') {
       const user = await db.getUserById(req.session.user.id);
       if (user && ['pro', 'business', 'agency'].includes(user.plan)) {
-        if (!updated.payment_link_url) {
-          try {
-            const link = await createInvoicePaymentLink(updated, user);
-            if (link && link.url) {
-              await db.setInvoicePaymentLink(updated.id, user.id, link.url, link.id);
-              updated.payment_link_url = link.url;
-              updated.payment_link_id = link.id;
-            }
-          } catch (e) {
-            console.error('Payment Link creation failed:', e.message);
-          }
-        }
+        await ensurePayLink(db, updated, user);
         // Pro/Agency: send the invoice to the client by email. Fire-and-forget;
         // a Resend outage must never block the redirect or break the flow.
-        if (updated.client_email) {
+        if (updated.client_email && req.body.skip_email !== '1') {
           sendInvoiceEmail(updated, user)
             .then(r => {
               if (!r.ok && r.reason !== 'not_configured') {
@@ -2774,23 +2843,9 @@ router.post('/:id/status', requireAuth, async (req, res) => {
 
     if (updated && newStatus === 'paid') {
       const user = await db.getUserById(req.session.user.id);
-      if (user && ['pro', 'business', 'agency'].includes(user.plan) && user.webhook_url) {
-        // Fire and forget — do not block the response on the outbound HTTP call.
-        firePaidWebhook(user.webhook_url, buildPaidPayload(updated))
-          .then(r => { if (!r.ok) console.warn(`webhook ${user.webhook_url} failed:`, r.reason || r.status); })
-          .catch(e => console.error('Outbound webhook error:', e && e.message));
-      }
-      // First-paid celebration + referral email (#49). Idempotent — only fires
-      // once per user, on the very first invoice flipped to paid.
-      triggerFirstPaidCelebration(db, req.session.user.id)
-        .catch(e => console.error('First-paid celebration error:', e && e.message));
-      // Client-facing paid receipt — confirms the close-the-loop moment to
-      // the client when client_email is set. Idempotent per invoice; safe
-      // to call on every paid flip (manual mark-paid, payment-claim confirm).
-      if (user) {
-        triggerPaidReceipt(db, updated, user)
-          .catch(e => console.error('Paid-receipt error:', e && e.message));
-      }
+      // Nothing is owed any more, so the pay link must stop taking money.
+      if (updated.payment_link_url) await ensurePayLink(db, updated, user);
+      announcePaid(db, updated, user);
     }
 
     req.session.flash = { type: 'success', message: `Invoice marked as ${newStatus}.` };
@@ -3037,7 +3092,7 @@ router.post('/bulk-email-clients', requireAuth, async (req, res) => {
   try {
     const user = await db.getUserById(req.session.user.id);
     if (!user) return res.status(401).json({ error: 'unauthorized' });
-    if (user.plan !== 'pro' && user.plan !== 'agency') {
+    if (!PAID_PLANS.has(user.plan)) {
       return res.status(402).json({ error: 'plan_locked' });
     }
     const rawIds = (req.body && Array.isArray(req.body.ids)) ? req.body.ids : null;
@@ -3092,7 +3147,7 @@ router.post('/bulk-email-clients', requireAuth, async (req, res) => {
 
       let sendResult = null;
       try {
-        sendResult = await sendInvoiceEmail(invoice, user);
+        sendResult = await emailInvoice(invoice, user);
       } catch (e) {
         console.error('Bulk email send throw:', e && e.message);
         results.push({ id, ok: false, error: 'send_failed' });
@@ -3181,7 +3236,7 @@ router.post('/:id/email-client', requireAuth, async (req, res) => {
   try {
     const user = await db.getUserById(req.session.user.id);
     if (!user) return res.status(401).json({ error: 'unauthorized' });
-    if (user.plan !== 'pro' && user.plan !== 'agency') {
+    if (!PAID_PLANS.has(user.plan)) {
       return res.status(402).json({ error: 'plan_locked' });
     }
     const invoice = await db.getInvoiceById(req.params.id, req.session.user.id);
@@ -3190,7 +3245,7 @@ router.post('/:id/email-client', requireAuth, async (req, res) => {
       return res.status(400).json({ error: 'no_client_email' });
     }
 
-    const sendResult = await sendInvoiceEmail(invoice, user);
+    const sendResult = await emailInvoice(invoice, user);
     if (!sendResult || sendResult.ok !== true) {
       const reason = (sendResult && sendResult.reason) || 'send_failed';
       const status = reason === 'not_configured' ? 503 : 502;
@@ -3344,6 +3399,7 @@ router.post('/:id/send-reminder', requireAuth, async (req, res) => {
 
     let sendResult;
     try {
+      await ensurePayLink(db, invoice, user);
       sendResult = await sendPaymentReminderEmail({ ...invoice, client_email: clientEmail }, user);
     } catch (e) {
       console.error('send-reminder send threw:', e && e.message);

@@ -22,9 +22,11 @@
   data-share="email" data-testid="<%= tid('email') %>"
   onclick="try { <%- ping('email') %> } catch (e) {}"><%- include('icon', { name: 'mail' }) %><span>Email</span></a>
 <% } %>
+<% if (shareUrl) { %>
 <button type="button" class="<%= cls %>"
   data-share="copy" data-testid="<%= tid('copy') %>" data-share-url="<%= shareUrl %>"
   onclick="(function(btn){ try { var u = btn.getAttribute('data-share-url') || ''; <%- ping('copy') %> if (u && typeof navigator !== 'undefined' && navigator.clipboard && typeof navigator.clipboard.writeText === 'function') { navigator.clipboard.writeText(u).then(function(){ var prev = btn.innerHTML; btn.innerHTML = '<span>Copied!</span>'; setTimeout(function(){ btn.innerHTML = prev; }, 2000); }).catch(function(){}); } } catch (e) {} })(this)"><%- include('icon', { name: 'link' }) %><span>Copy link</span></button>
+<% } %>
 <% if (locals.native) { %>
 <button type="button" class="<%= cls %>" x-show="nativeShareSupported" x-cloak
   data-share="native" data-testid="<%= tid('native') %>"

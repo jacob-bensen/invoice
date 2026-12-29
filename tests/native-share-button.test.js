@@ -248,39 +248,6 @@ async function testPublicShareNativeUsesPrefetchedIntents() {
     'nativeShare() must pass the share url straight through');
 }
 
-async function testProPayLinkSectionRendersNativeButton() {
-  const html = await renderInvoiceView({
-    userPlan: 'pro',
-    payment_link_url: 'https://buy.stripe.com/test_xyz'
-  });
-  const sectionStart = html.indexOf('Payment Link');
-  assert.ok(sectionStart >= 0, 'Pro pay-link section present');
-  const section = html.slice(sectionStart);
-  assert.ok(/data-testid="pay-link-share-native"/.test(section),
-    'native share button rendered in Pro pay-link section');
-  assert.ok(/data-testid="pay-link-share-native"[\s\S]{0,800}fireIntent\(['"]native['"]\)/.test(section),
-    'Pro pay-link native button must call fireIntent("native")');
-  assert.ok(/data-testid="pay-link-share-native"[\s\S]{0,800}nativeShare\(/.test(section),
-    'Pro pay-link native button must call nativeShare(...)');
-  // The Stripe URL must reach the share sheet so the recipient gets a
-  // working pay link, not the public /i/<token> URL (Pro share parity).
-  assert.ok(/data-testid="pay-link-share-native"[\s\S]{0,800}buy\.stripe\.com\/test_xyz/.test(section),
-    'Pro pay-link native button must pass the Stripe payment link URL to navigator.share');
-}
-
-async function testProPayLinkDetectsNativeShareInInit() {
-  const html = await renderInvoiceView({
-    userPlan: 'pro',
-    payment_link_url: 'https://buy.stripe.com/test_xyz'
-  });
-  const sectionStart = html.indexOf('Payment Link');
-  const section = html.slice(sectionStart);
-  assert.ok(/nativeShareSupported:\s*false/.test(section),
-    'Pro pay-link nativeShareSupported defaults to false');
-  assert.ok(/navigator\.share[\s\S]{0,200}nativeShareSupported\s*=\s*true/.test(section),
-    'Pro pay-link x-init must flip nativeShareSupported on navigator.share present');
-}
-
 async function testNativeShareHelperSwallowsErrors() {
   // navigator.share() rejects when the user cancels the share sheet (and
   // on a few other DOMExceptions). That rejection must NOT bubble up as
@@ -311,8 +278,6 @@ async function run() {
     ['view: public-share-section renders the native button', testPublicShareSectionRendersNativeButton],
     ['view: public-share-section detects navigator.share in x-init', testPublicShareSectionDetectsNativeShareInInit],
     ['view: public-share native button passes prefetched intents to nativeShare', testPublicShareNativeUsesPrefetchedIntents],
-    ['view: Pro pay-link section renders the native button', testProPayLinkSectionRendersNativeButton],
-    ['view: Pro pay-link detects navigator.share in x-init', testProPayLinkDetectsNativeShareInInit],
     ['view: nativeShare helper .catch()es promise rejections', testNativeShareHelperSwallowsErrors],
     ['view: nativeShare helper guards on typeof navigator.share', testNativeShareHelperGuardsOnFeatureDetection]
   ];

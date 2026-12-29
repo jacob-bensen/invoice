@@ -323,7 +323,7 @@ test('view: copy pivots per urgencyTier (mild / moderate / serious / severe)', (
   assert.match(sevHtml, /month past due/);
 });
 
-test('view: Mark-as-Paid form targets POST /invoices/:id/status with status=paid + _csrf', () => {
+test('view: page Mark-as-Paid form targets POST /invoices/:id/status with status=paid + _csrf', () => {
   const html = renderInvoiceView({
     invoice: {
       id: 4242, invoice_number: 'INV-2026-4242', status: 'overdue',
@@ -340,18 +340,12 @@ test('view: Mark-as-Paid form targets POST /invoices/:id/status with status=paid
       total: 250, hasClientEmail: true, followUpIntents: null
     }
   });
-  const block = html.match(/data-testid="overdue-invoice-card"[\s\S]*?<\/div>\s*<\/div>/);
-  assert.ok(block, 'card block found');
-  const formTag = block[0].match(/<form[^>]*data-testid="overdue-invoice-card-mark-paid-form"[^>]*>/);
-  assert.ok(formTag, 'mark-paid form tag found');
-  assert.match(formTag[0], /action="\/invoices\/4242\/status"/);
-  assert.match(formTag[0], /method="POST"/);
-  // Isolate the form body so csrf/status hidden fields are unambiguous.
-  const formBody = block[0].match(/data-testid="overdue-invoice-card-mark-paid-form"[\s\S]*?<\/form>/);
-  assert.ok(formBody);
-  assert.match(formBody[0], /name="_csrf"[^>]*value="TEST_CSRF"/);
-  assert.match(formBody[0], /name="status"[^>]*value="paid"/);
-  assert.match(formBody[0], /data-testid="overdue-invoice-card-mark-paid-button"/);
+  const form = html.match(/<form[^>]*data-testid="invoice-mark-paid-form"[^>]*>[\s\S]*?<\/form>/);
+  assert.ok(form, 'mark-paid form found');
+  assert.match(form[0], /action="\/invoices\/4242\/status"/);
+  assert.match(form[0], /method="POST"/);
+  assert.match(form[0], /name="_csrf"[^>]*value="TEST_CSRF"/);
+  assert.match(form[0], /name="status"[^>]*value="paid"/);
 });
 
 test('view: follow-up cluster rendered when followUpIntents present (whatsapp/sms/email/copy)', () => {
@@ -393,8 +387,8 @@ test('view: follow-up cluster is OMITTED when followUpIntents is null (mint hicc
   assert.doesNotMatch(block[0], /overdue-invoice-card-followup-sms/);
   assert.doesNotMatch(block[0], /overdue-invoice-card-followup-email/);
   assert.doesNotMatch(block[0], /overdue-invoice-card-followup-copy/);
-  // Mark-as-Paid still renders even without intents — reconciliation is the primary CTA.
-  assert.match(block[0], /overdue-invoice-card-mark-paid-form/);
+  // Mark-as-Paid sits in the page's action bar, so it is there without intents.
+  assert.match(html, /invoice-mark-paid-form/);
 });
 
 test('view: Email chase link is OMITTED when followUpIntents.mailto is missing (no client_email)', () => {

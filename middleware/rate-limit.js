@@ -29,6 +29,10 @@ function createAuthLimiter({ windowMs = DEFAULT_WINDOW_MS, max = resolveDefaultM
     standardHeaders: 'draft-7',
     legacyHeaders: false,
     handler: (req, res) => {
+      if (req.session && req.session.user) {
+        req.session.flash = { type: 'error', message: 'Too many attempts. Please wait a minute and try again.' };
+        return res.redirect('/billing/settings#password');
+      }
       const path = req.path || req.originalUrl || '';
       const isLogin = path.endsWith('/login');
       const view = isLogin ? 'auth/login' : 'auth/register';

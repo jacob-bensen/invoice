@@ -66,7 +66,8 @@ const dbStub = {
     },
     async updateUser(id, fields) { return { id, ...fields }; },
     async markInvoicePaidByPaymentLinkId(linkId) {
-      return markPaidResult ? markPaidResult(linkId) : null;
+      const row = markPaidResult && await markPaidResult(linkId);
+      return row ? { ...row, status: 'paid' } : null;
     }
   }
 };

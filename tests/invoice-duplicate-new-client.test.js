@@ -88,13 +88,13 @@ async function testDbDuplicateClearsClientProjection() {
     assert.ok(insert, 'must issue an INSERT INTO invoices');
     // The SELECT projection for client_* must be the blank triple literal
     // rather than the source columns.
-    assert.ok(/SELECT\s+user_id,\s*\$3,\s*'',\s*NULL,\s*NULL/i.test(insert.text),
+    assert.ok(/SELECT\s+i\.user_id,\s*\$3,\s*'',\s*NULL,\s*NULL,\s*NULL/i.test(insert.text),
       'clearClient=true SELECT must project ("", NULL, NULL) for the client_* triple, got:\n' + insert.text);
-    assert.ok(!/SELECT\s+user_id,\s*\$3,\s*client_name/i.test(insert.text),
+    assert.ok(!/i\.client_name/i.test(insert.text),
       'clearClient=true must NOT project the source client_name column');
     // Items/notes/tax MUST still copy from the source — only the client
     // triple gets nulled.
-    assert.ok(/items,\s*subtotal,\s*tax_rate,\s*tax_amount,\s*total,\s*notes/i.test(insert.text),
+    assert.ok(/i\.items,\s*i\.subtotal,\s*i\.tax_rate,\s*i\.tax_amount,\s*i\.total,\s*i\.notes/i.test(insert.text),
       'clearClient=true must still copy items/subtotal/tax_rate/tax_amount/total/notes from the source');
     // Params must NOT swell — the projection change is inline SQL, no new $N.
     assert.strictEqual(insert.params.length, 5,
@@ -147,7 +147,7 @@ async function testDbDuplicateFalsyClearClientPreservesSameClientProjection() {
       });
       const insert = captured.find(c => /INSERT INTO invoices/i.test(c.text));
       assert.ok(insert, `case ${JSON.stringify(clearClient)}: INSERT must have run`);
-      assert.ok(/SELECT\s+user_id,\s*\$3,\s*client_name,\s*client_email,\s*client_address/i.test(insert.text),
+      assert.ok(/i\.client_name[\s\S]*i\.client_email[\s\S]*i\.client_address[\s\S]*i\.client_phone/i.test(insert.text),
         `clearClient=${JSON.stringify(clearClient)} must fall back to the same-client projection, got:\n` + insert.text);
       assert.ok(!/'',\s*NULL,\s*NULL/i.test(insert.text),
         `clearClient=${JSON.stringify(clearClient)} must NOT project the blank triple`);

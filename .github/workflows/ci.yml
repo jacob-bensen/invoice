@@ -28,4 +28,5 @@ jobs:
       - run: npm test
       # Twice: an empty database must install, and a second run must be a no-op.
       - run: npm run db:migrate && npm run db:migrate
+      - run: npm run test:db
       - run: npm run db:seed

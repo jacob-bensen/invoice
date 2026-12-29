@@ -27,6 +27,7 @@
  *     Master provisions the key. See TODO_MASTER.
  */
 
+const { describeDue } = require('../lib/balance');
 const { db: realDb } = require('../db');
 const { sendEmail: realSendEmail } = require('../lib/email');
 const { escapeHtml, formatMoney } = require('../lib/html');
@@ -66,7 +67,7 @@ function buildReminderSubject(row) {
 
 function buildReminderHtml(row, now = new Date()) {
   const sender = ownerSenderName(row);
-  const total = formatMoney(row.total, row.currency);
+  const total = describeDue(row);
   const due = formatDate(row.due_date);
   const overdue = daysOverdue(row, now);
   const overdueLine = overdue > 0
@@ -95,7 +96,7 @@ function buildReminderHtml(row, now = new Date()) {
 
 function buildReminderText(row, now = new Date()) {
   const sender = ownerSenderName(row);
-  const total = formatMoney(row.total, row.currency);
+  const total = describeDue(row);
   const due = formatDate(row.due_date);
   const overdue = daysOverdue(row, now);
   const lines = [
@@ -170,7 +171,7 @@ async function processOverdueReminders(opts = {}) {
     }
 
     try {
-      await db.markInvoiceReminderSent(row.invoice_id);
+      await db.markAutoReminderSent(row.invoice_id);
       summary.sent += 1;
     } catch (err) {
       log.error && log.error(`failed to stamp last_reminder_sent_at for invoice ${row.invoice_id}:`, err && err.message);

@@ -25,7 +25,6 @@ process.env.STRIPE_SECRET_KEY = process.env.STRIPE_SECRET_KEY || 'sk_test_dummy'
 
 const assert = require('assert');
 const path = require('path');
-const ejs = require('ejs');
 const express = require('express');
 const session = require('express-session');
 const http = require('http');
@@ -341,124 +340,6 @@ async function testShareEndpointHandlesMissingDueDate() {
 
 // ---------- views/invoice-view.ejs renders the follow-up section --------
 
-async function renderInvoiceView({ userPlan, status, payment_link_url }) {
-  return ejs.renderFile(path.join(VIEWS, 'invoice-view.ejs'), {
-    title: 'Invoice',
-    user: { plan: userPlan, email: 'me@example.com', name: 'Me', business_name: null },
-    invoice: {
-      id: 5,
-      invoice_number: 'INV-2026-0001',
-      status: status || 'draft',
-      issued_date: new Date('2026-05-01'),
-      due_date: new Date('2026-05-31'),
-      client_name: 'Acme',
-      client_email: 'acme@x.example',
-      client_address: '',
-      items: [{ description: 'Work', quantity: 1, unit_price: 100 }],
-      subtotal: 100, tax_rate: 0, tax_amount: 0, total: 100,
-      notes: null,
-      payment_link_url: payment_link_url || null
-    },
-    paymentMethods: ['card'],
-    csrfToken: 'tkn',
-    flash: null
-  }, { views: [VIEWS] });
-}
-
-async function testViewHidesFollowUpForDraft() {
-  const html = await renderInvoiceView({ userPlan: 'free', status: 'draft' });
-  assert.ok(!html.includes('data-testid="public-share-followup"'),
-    'follow-up section absent on draft invoices — you can\'t follow up on something you haven\'t sent');
-}
-
-async function testViewShowsFollowUpForSent() {
-  const html = await renderInvoiceView({ userPlan: 'free', status: 'sent' });
-  assert.ok(html.includes('data-testid="public-share-followup"'),
-    'follow-up section renders on sent invoices');
-  assert.ok(html.includes('data-share="followup-whatsapp"'),
-    'WhatsApp follow-up button rendered');
-  assert.ok(html.includes('data-share="followup-sms"'),
-    'SMS follow-up button rendered');
-  assert.ok(html.includes('data-share="followup-email"'),
-    'Email follow-up button rendered');
-}
-
-async function testViewShowsFollowUpForOverdue() {
-  const html = await renderInvoiceView({ userPlan: 'free', status: 'overdue' });
-  assert.ok(html.includes('data-testid="public-share-followup"'),
-    'follow-up section renders on overdue invoices');
-}
-
-async function testViewHidesFollowUpForPaid() {
-  const html = await renderInvoiceView({ userPlan: 'free', status: 'paid' });
-  assert.ok(!html.includes('data-testid="public-share-followup"'),
-    'follow-up section absent on paid invoices — the loop is closed');
-}
-
-async function testViewFollowUpPlanNeutral() {
-  // Free + Pro + Agency all get the follow-up surface — it rides on the
-  // same plan-neutral public share path.
-  const free = await renderInvoiceView({ userPlan: 'free', status: 'sent' });
-  const pro = await renderInvoiceView({ userPlan: 'pro', status: 'sent' });
-  const agency = await renderInvoiceView({ userPlan: 'agency', status: 'sent' });
-  assert.ok(free.includes('data-testid="public-share-followup"'),
-    'free plan sees the follow-up section');
-  assert.ok(pro.includes('data-testid="public-share-followup"'),
-    'pro plan sees the follow-up section');
-  assert.ok(agency.includes('data-testid="public-share-followup"'),
-    'agency plan sees the follow-up section');
-}
-
-async function testViewFollowUpHrefBoundFromAlpineState() {
-  const html = await renderInvoiceView({ userPlan: 'free', status: 'sent' });
-  assert.ok(/x-bind:href="followUpIntents\s*&&\s*followUpIntents\.whatsapp"/.test(html),
-    'whatsapp follow-up href is bound to Alpine followUpIntents.whatsapp');
-  assert.ok(/x-bind:href="followUpIntents\s*&&\s*followUpIntents\.sms"/.test(html),
-    'sms follow-up href is bound to Alpine followUpIntents.sms');
-  assert.ok(/x-bind:href="followUpIntents\s*&&\s*followUpIntents\.mailto"/.test(html),
-    'mailto follow-up href is bound to Alpine followUpIntents.mailto');
-}
-
-async function testViewFollowUpGatedOnFetchedIntents() {
-  const html = await renderInvoiceView({ userPlan: 'free', status: 'sent' });
-  // The container is x-show="url && followUpIntents" so it stays hidden
-  // until the fetch resolves — pre-fetch the user sees only the Generate
-  // button, and post-fetch the follow-up buttons appear alongside.
-  const idx = html.indexOf('data-testid="public-share-followup"');
-  assert.ok(idx >= 0);
-  const window = html.slice(Math.max(0, idx - 200), idx + 200);
-  assert.ok(/x-show="url\s*&&\s*followUpIntents"/.test(window),
-    'container gates on both url AND followUpIntents being set');
-  assert.ok(/x-cloak/.test(window),
-    'container uses x-cloak so pre-Alpine render does not flash the buttons');
-}
-
-async function testViewClickResolverAssignsFollowUpIntents() {
-  const html = await renderInvoiceView({ userPlan: 'free', status: 'sent' });
-  // The Generate-link button's fetch().then must assign data.followUpIntents
-  // into the Alpine state so the new container becomes visible after a
-  // successful mint.
-  assert.ok(/followUpIntents\s*=\s*data\.followUpIntents/.test(html),
-    'fetch resolver assigns data.followUpIntents into Alpine state');
-  assert.ok(/x-data="\{[\s\S]*?followUpIntents:\s*null/.test(html),
-    'Alpine x-data declares an initial `followUpIntents: null`');
-}
-
-async function testViewFollowUpClickFiresIntentTracking() {
-  const html = await renderInvoiceView({ userPlan: 'free', status: 'sent' });
-  // Each follow-up button must call fireIntent so the existing
-  // /share-intent tracking endpoint still records the activation signal.
-  const idx = html.indexOf('data-testid="public-share-followup"');
-  assert.ok(idx >= 0);
-  const section = html.slice(idx, idx + 4000);
-  assert.ok(/data-share="followup-whatsapp"[\s\S]*?@click="fireIntent\('whatsapp'\)"/.test(section),
-    'WhatsApp follow-up triggers fireIntent(\'whatsapp\')');
-  assert.ok(/data-share="followup-sms"[\s\S]*?@click="fireIntent\('sms'\)"/.test(section),
-    'SMS follow-up triggers fireIntent(\'sms\')');
-  assert.ok(/data-share="followup-email"[\s\S]*?@click="fireIntent\('email'\)"/.test(section),
-    'Email follow-up triggers fireIntent(\'email\')');
-}
-
 // ---------- runner -------------------------------------------------------
 
 (async () => {
@@ -474,16 +355,7 @@ async function testViewFollowUpClickFiresIntentTracking() {
     ['lib helper: non-finite total omits the dollar amount', testFollowUpNonFiniteTotalOmitsAmount],
     ['route: response carries followUpIntents alongside shareIntents (free, future due)', testShareEndpointReturnsFollowUpIntentsForFree],
     ['route: past due_date marks followUpIntents.overdue=true', testShareEndpointMarksOverdueWhenDueDatePassed],
-    ['route: missing due_date does not 500, defaults to not-overdue', testShareEndpointHandlesMissingDueDate],
-    ['view: follow-up section hidden on draft invoices', testViewHidesFollowUpForDraft],
-    ['view: follow-up section renders on sent invoices', testViewShowsFollowUpForSent],
-    ['view: follow-up section renders on overdue invoices', testViewShowsFollowUpForOverdue],
-    ['view: follow-up section hidden on paid invoices', testViewHidesFollowUpForPaid],
-    ['view: follow-up is plan-neutral (free + pro + agency)', testViewFollowUpPlanNeutral],
-    ['view: hrefs bound to Alpine followUpIntents state', testViewFollowUpHrefBoundFromAlpineState],
-    ['view: container x-show-gated on url && followUpIntents + x-cloak', testViewFollowUpGatedOnFetchedIntents],
-    ['view: fetch resolver assigns data.followUpIntents into Alpine state', testViewClickResolverAssignsFollowUpIntents],
-    ['view: follow-up buttons call fireIntent for tracking', testViewFollowUpClickFiresIntentTracking]
+    ['route: missing due_date does not 500, defaults to not-overdue', testShareEndpointHandlesMissingDueDate]
   ];
   let failed = 0;
   for (const [name, fn] of tests) {
