@@ -19,7 +19,7 @@ Previous Primary Objective's final criterion: at least one Pro-paying user has f
 
 ### Register Stripe webhook endpoint
 - URL: `https://<host>/billing/webhook`
-- Events: `checkout.session.completed`, `customer.subscription.updated`, `customer.subscription.deleted`
+- Events: `checkout.session.completed`, `checkout.session.async_payment_succeeded` (added 2026-12: bank debits are only marked paid when this arrives, so add it to an endpoint that already exists), `customer.subscription.updated`, `customer.subscription.deleted`
 - Copy `whsec_…` → `STRIPE_WEBHOOK_SECRET`
 
 ## Stripe configuration

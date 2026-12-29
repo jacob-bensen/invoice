@@ -44,6 +44,8 @@ function testFollowUpHappyPath() {
     url: 'https://decentinvoice.com/i/cafef00ddeadbeef'
   });
   assert.ok(out, 'returns a non-null object on a populated input');
+  // The invoice page hides its nudge buttons without this.
+  assert.strictEqual(out.url, 'https://decentinvoice.com/i/cafef00ddeadbeef');
   assert.strictEqual(typeof out.whatsapp, 'string');
   assert.strictEqual(typeof out.sms, 'string');
   assert.strictEqual(typeof out.mailto, 'string');

@@ -31,6 +31,7 @@ all with the password `password123`.
 | `npm run build` | Builds CSS, JavaScript and fonts into `public/assets` |
 | `npm start` | Starts the server. Run `npm run build` first |
 | `npm test` | Runs every file in `tests/`. No database needed |
+| `npm run test:db` | Runs the SQL against PostgreSQL, in a schema it creates and drops |
 | `npm run db:migrate` | Applies `db/schema.sql`. Safe to run again |
 | `npm run db:seed` | Replaces the demo accounts. Refuses to run in production |
 
@@ -39,11 +40,12 @@ all with the password `password123`.
 | Path | Contents |
 | --- | --- |
 | `server.js` | App setup, middleware and error pages |
-| `routes/` | One file per area: auth, invoices, clients, billing, share links |
+| `routes/` | One file per area: auth, invoices, payments, recurring, clients, billing, share links |
 | `views/` | EJS pages, with shared pieces in `views/partials` |
 | `assets/` | Source CSS and JavaScript. Colours are set at the top of `app.css` |
 | `lib/` | Money, email, Stripe links, share messages and invoice totals |
-| `jobs/` | Scheduled emails, started from `jobs/index.js` |
+| `jobs/` | Scheduled emails and recurring invoices, started from `jobs/index.js` |
+| `db.js`, `db/` | Database queries |
 | `db/schema.sql` | The whole schema, written so it can be re-applied |
 | `master/` | Plan, backlog, changelog and actions for the owner |
 | `invoiceflow/` | A separate Java app. Not used by this one |

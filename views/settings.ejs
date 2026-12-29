@@ -255,7 +255,7 @@
         </label>
       </div>
       </section>
-      <div class="sticky bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-10 flex justify-end lg:bottom-4">
+      <div class="save-bar flex justify-end">
         <button type="submit" class="btn btn-primary shadow-pop">Save settings</button>
       </div>
     </form>
@@ -268,7 +268,7 @@
         <p class="font-medium text-gray-800">
           <% if (['pro', 'business', 'agency'].includes(user.plan)) { %>
             <span class="bg-brand-100 text-brand-700 text-xs font-bold px-2 py-0.5 rounded-full mr-2">PRO</span>
-            Pro Plan · Active subscription
+            Pro plan<%= user.subscription_status === 'trialing' ? ', free trial' : '' %>
           <% } else { %>
             Free Plan · <%= user.invoice_count %>/3 invoices used
           <% } %>

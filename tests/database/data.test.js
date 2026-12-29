@@ -106,7 +106,8 @@ test('the pay link follows the balance', async (t) => {
   assert.equal(made, 1, 'simultaneous requests share one link');
   assert.equal((await reload(invoice)).payment_link_url, 'https://buy.test/500');
   await ensurePayLink(db, await reload(invoice), user);
-  assert.equal(made, 1);
+  await ensurePayLink(db, { ...invoice }, user);
+  assert.equal(made, 1, 'a copy read before the link was saved does not make another');
 
   const { invoice: part } = await db.recordPayment(invoice.id, user.id, { amount: 200 });
   await ensurePayLink(db, part, user);

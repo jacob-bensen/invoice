@@ -53,7 +53,7 @@ async function seedInvoices(userId, statuses) {
     await pool.query('UPDATE invoices SET status = $2, created_at = $3, updated_at = $3, paid_at = $4 WHERE id = $1', [invoice.id, status, at, status === 'paid' ? new Date(Date.now() - Math.max(1, age - 11) * DAY) : null]);
     if (status !== 'draft') {
       await pool.query(
-        `UPDATE invoices SET public_token = $2, view_count = 2, first_viewed_at = NOW() - INTERVAL '3 days',
+        `UPDATE invoices SET public_token = $2, view_count = 2, first_viewed_at = NOW() - INTERVAL '4 days',
            last_viewed_at = NOW() - INTERVAL '3 days', sent_via_share_intent_at = NOW() - INTERVAL '5 days' WHERE id = $1`,
         [invoice.id, crypto.randomBytes(8).toString('hex')]
       );

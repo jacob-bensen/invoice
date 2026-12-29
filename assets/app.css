@@ -183,9 +183,14 @@
 
 /* Signed-in layout: fixed sidebar on desktop, bottom tab bar on phones. */
 @media screen {
-  body.app { padding-bottom: 4.5rem; }
+  body.app { display: flex; flex-direction: column; min-height: 100dvh; padding-bottom: 4.5rem; }
+  body.app > main { width: 100%; }
+  body.app > footer { margin-top: auto; }
+  /* The save bar follows the page once there is something to save. */
+  form[data-changed] > .save-bar { position: sticky; z-index: 10; bottom: 5.25rem; }
   @media (width >= 64rem) {
     body.app { padding-left: 15.5rem; padding-bottom: 0; }
+    form[data-changed] > .save-bar { bottom: 1rem; }
   }
 }
 
@@ -202,7 +207,7 @@
   .stat dd.num { @apply mt-1 text-2xl font-semibold tracking-tight text-gray-900; }
   .stat-note { @apply mt-0.5 text-sm text-gray-600; }
 
-  .chart { @apply flex h-52 pb-6; }
+  .chart { @apply flex min-h-52 pb-6; }
   .chart-axis { @apply relative w-11 flex-none text-xs text-gray-600; }
   .chart-axis span { @apply absolute translate-y-1/2; }
   .chart-plot { @apply relative flex flex-1 items-end border-b border-gray-300; }

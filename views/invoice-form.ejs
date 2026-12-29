@@ -132,7 +132,7 @@
   const currencySymbolForm = (typeof locals.currencySymbol === 'string' && locals.currencySymbol)
     ? locals.currencySymbol : '$';
 %>
-<div class="max-w-4xl mx-auto px-4 py-10" x-data="invoiceEditor(<%= JSON.stringify(invoice ? invoice.items : typed ? typed.items : []) %>, <%= JSON.stringify(recentClientsList) %>, <%= JSON.stringify(initialClient) %>, <%= JSON.stringify(invoice ? [] : recentItemsListNew) %>, <%= JSON.stringify(servicePresetsList) %>, <%= JSON.stringify(currencySymbolForm) %>, <%= JSON.stringify(_currency) %>)">
+<main class="max-w-4xl mx-auto px-4 py-10" x-data="invoiceEditor(<%= JSON.stringify(invoice ? invoice.items : typed ? typed.items : []) %>, <%= JSON.stringify(recentClientsList) %>, <%= JSON.stringify(initialClient) %>, <%= JSON.stringify(invoice ? [] : recentItemsListNew) %>, <%= JSON.stringify(servicePresetsList) %>, <%= JSON.stringify(currencySymbolForm) %>, <%= JSON.stringify(_currency) %>)">
   <div class="flex items-center gap-3 mb-8">
     <a href="/invoices" class="text-gray-600 hover:text-gray-600 text-sm">← Invoices</a>
     <span class="text-gray-300">/</span>
@@ -208,7 +208,7 @@
           </div>
           <div class="-mt-1 flex flex-wrap items-center gap-1.5 text-[13px]" role="group" aria-label="Set the due date" data-testid="due-date-shortcuts">
             <span class="mr-1 text-gray-600">Due in</span>
-            <% [[0, 'On receipt'], [7, '7 days'], [14, '14 days'], [30, '30 days'], [60, '60 days']].forEach(([days, label]) => { %>
+            <% [[0, 'On receipt'], [7, '7 days'], [14, '14 days'], [30, '30 days']].forEach(([days, label]) => { %>
               <button type="button" class="rounded-full border border-gray-300 px-2.5 py-1 font-medium text-gray-700 transition hover:bg-gray-100" @click="dueIn(<%= days %>)"><%= label %></button>
             <% }) %>
           </div>
@@ -555,7 +555,7 @@
       </p>
     <% } %>
   </form>
-</div>
+</main>
 
 <script>
 function invoiceEditor(initialItems, initialRecentClients, initialClient, initialRecentItems, initialServicePresets, initialCurrencySymbol, initialCurrency) {

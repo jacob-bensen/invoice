@@ -2,7 +2,7 @@
 <%- include('partials/nav') %>
 <% const tick = include('partials/icon', { name: 'check', cls: 'size-4' }); %>
 
-<div class="max-w-4xl mx-auto px-4 py-16" x-data="pricingToggle()">
+<main class="max-w-4xl mx-auto px-4 py-16" x-data="pricingToggle()">
   <div class="text-center mb-8">
     <h1 class="mb-3 text-4xl font-semibold tracking-tight text-gray-900">Upgrade to Pro</h1>
     <p class="text-gray-500 text-lg">Unlimited invoices. Cancel anytime.</p>
@@ -49,7 +49,7 @@
         <li class="flex items-center gap-2"><%- tick %> Up to 3 invoices</li>
         <li class="flex items-center gap-2"><%- tick %> PDF download</li>
         <li class="flex items-center gap-2"><%- tick %> Payment tracking</li>
-        <% ['Unlimited invoices', 'Stripe payment links', 'Auto reminder emails', 'Business branding', 'Priority support'].forEach((t) => { %><li class="flex items-center gap-2 text-gray-500"><span>×</span> <%= t %></li><% }) %>
+        <% ['Unlimited invoices', 'Stripe payment links', 'Recurring invoices', 'Auto reminder emails', 'Business branding', 'Priority support'].forEach((t) => { %><li class="flex items-center gap-2 text-gray-500"><span>×</span> <%= t %></li><% }) %>
       </ul>
     </div>
 
@@ -80,6 +80,7 @@
         <li class="flex items-center gap-2"><%- tick %> PDF download</li>
         <li class="flex items-center gap-2"><%- tick %> Payment tracking</li>
         <li class="flex items-center gap-2"><%- tick %> Stripe payment links</li>
+        <li class="flex items-center gap-2"><%- tick %> Recurring invoices</li>
         <li class="flex items-center gap-2"><%- tick %> Auto reminder emails</li>
         <li class="flex items-center gap-2"><%- tick %> Business branding</li>
         <li class="flex items-center gap-2"><%- tick %> Priority support</li>
@@ -115,7 +116,7 @@
   </p>
 
   <div class="mt-20"><%- include('partials/competitor-strip') %></div>
-</div>
+</main>
 
 <%- include('partials/exit-intent-modal') %>
 

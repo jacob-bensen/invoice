@@ -2,6 +2,14 @@
 
 ---
 
+## 2026-12-29
+Shipped: part payments, recurring invoices, client pages, simpler invoice page.
+- New: record part payments (the balance shows on the invoice, share page, PDF, email, reminders, dashboard and CSV); recurring invoices on Pro, saved as drafts or emailed automatically; a page per client with totals, invoices, editable details and private notes; an activity list on each invoice; a currency per invoice; change password in Settings.
+- Fixed: clients could get the same reminder every day; most ways of sending an invoice left out the Stripe pay link; editing or settling an invoice left the old link live; bank debits were marked paid before they cleared; a failed save of a Stripe payment was never retried; nudge buttons never showed on the invoice page; duplicating an invoice lost its currency and phone number; a password reset link did not work while signed in.
+- Changed: one main action per invoice with the rest under More; settings in sections; the invoice form keeps what was typed after an error and warns before leaving.
+- Schema: new `payments` and `recurring_invoices` tables and columns. The release phase runs the migration.
+Master action: add `checkout.session.async_payment_succeeded` to the Stripe webhook endpoint.
+
 ## 2026-12-23
 Shipped: full modernization (v2.0.0).
 - Fixed: nobody could sign in on production behind a proxy; a new database failed to install; the app would not start without a Stripe key; Business and Agency plans were locked out of Pro features; invoices, pay links and messages from non-USD accounts were sent in USD; deleting an invoice could cause a duplicate number; sign-in now starts a new session id and no longer sometimes lands back on the login page.

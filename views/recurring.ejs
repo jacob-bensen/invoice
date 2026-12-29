@@ -37,7 +37,7 @@
             <p class="truncate font-medium text-gray-900"><a href="/invoices/<%= s.source_invoice_id %>" class="hover:underline"><%= s.client_name %></a></p>
             <p class="num text-[13px] text-gray-600">Copies <%= s.invoice_number %><% if (s.last_invoice_id) { %>, last made <a class="underline underline-offset-2" href="/invoices/<%= s.last_invoice_id %>"><%= s.last_invoice_number %></a><% } %></p>
           </div>
-          <div class="basis-52 text-sm">
+          <div class="basis-64 text-sm">
             <p class="text-gray-900"><%= frequencies[s.frequency].label %><% if (s.active) { %>, next <%= day(s.next_run) %><% } %></p>
             <p class="text-[13px] text-gray-600"><%= !s.active ? 'Not running' : s.auto_send ? 'Emailed automatically' : 'Saved as a draft' %><% if (s.end_date) { %>, until <%= day(s.end_date) %><% } %></p>
           </div>

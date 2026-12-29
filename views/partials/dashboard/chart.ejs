@@ -8,7 +8,7 @@
     <h2 id="chart-heading" class="text-sm font-semibold text-gray-900">Collected by month</h2>
     <p class="text-sm text-gray-600"><span class="num font-medium text-gray-900"><%= money(chart.total) %></span> in the last 12 months</p>
   </div>
-  <div class="chart" aria-hidden="true">
+  <div class="chart flex-1" aria-hidden="true">
     <div class="chart-axis num">
       <% [1, 0.5, 0].forEach((f) => { %><span style="bottom: <%= f * 100 %>%"><%= axis(chart.max * f) %></span><% }) %>
     </div>
