@@ -17,6 +17,8 @@
     <div role="status" class="mb-6 rounded-lg border px-4 py-3 text-sm font-medium <%= flash.type === 'error' ? 'border-red-200 bg-red-50 text-red-800' : 'border-green-200 bg-green-50 text-green-800' %>"><%= flash.message %></div>
   <% } %>
 
+  <% const others = invoices.filter((i) => i.currency && i.currency !== currency).length; %>
+  <% if (others) { %><p class="mb-2 text-sm text-gray-600">Totals are in <%= currency %>. <%= others %> invoice<%= others === 1 ? '' : 's' %> in another currency <%= others === 1 ? 'is' : 'are' %> not included.</p><% } %>
   <dl class="card mb-6 grid divide-y divide-gray-200 sm:grid-cols-3 sm:divide-x sm:divide-y-0" data-testid="client-totals">
     <div class="stat"><dt>Owes you</dt><dd class="num"><%= formatMoney(summary.outstanding, currency) %></dd><% if (summary.overdue) { %><dd class="stat-note font-medium text-red-700">Has an overdue invoice</dd><% } %></div>
     <div class="stat"><dt>Paid</dt><dd class="num"><%= formatMoney(summary.invoiced - summary.outstanding, currency) %></dd></div>
